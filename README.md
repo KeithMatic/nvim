@@ -112,6 +112,9 @@ own. The words used below (Tint, Layer, Buffer sticks, ...) are defined in [CONT
   at the current file's folder.
 - **Runner** (`<leader>cx`, `:RunFile`): saves the file and runs it in a reused bottom terminal.
   Supports Python, Go, JavaScript, TypeScript (Deno), Lua, Rust (Cargo-aware), C and C++.
+  Rust selects the open file's Cargo binary or executable example, runs Clippy, then runs that
+  target; open its entry file to run it. Loose Rust files use `rustc`. Programs run from the
+  file's folder, or the package folder for Cargo targets.
 - **Database client** (`<leader>D`): connections, the Database drawer (`<leader>0` jumps to it and
   back), and query results that page, edit and export. Table and column completion in `.sql` files.
 - **Markdown preview** (`<leader>vm`, or `<leader>cp`): the current Markdown file in a browser tab,

@@ -10,8 +10,45 @@ end
 local project = vim.fn.tempname()
 vim.fn.mkdir(project, "p")
 project = vim.fn.resolve(project)
-write(project .. "/Cargo/Cargo.toml", { "[package]", 'name = "scratch"', 'version = "0.1.0"', 'edition = "2021"' })
+write(project .. "/Cargo/Cargo.toml", {
+  "[package]",
+  'name = "scratch"',
+  'version = "0.1.0"',
+  'edition = "2021"',
+  'default-run = "a2"',
+})
 write(project .. "/Cargo/src/main.rs", { "fn main() {}" })
+write(project .. "/Cargo/src/bin/a1.rs", {
+  'fn main() { println!("{}", std::fs::read_to_string("input.txt").unwrap()); }',
+})
+write(project .. "/Cargo/input.txt", { "CURRENT_FILE_A1" })
+-- A broken sibling catches accidental all-target linting or running default-run.
+write(project .. "/Cargo/src/bin/a2.rs", { "not valid Rust" })
+write(project .. "/Cargo/src/bin/nested/main.rs", { "fn main() {}" })
+write(project .. "/Cargo/examples/demo.rs", { "fn main() {}" })
+write(project .. "/Cargo/src/utils.rs", { "pub fn helper() {}" })
+write(project .. "/Custom path's/Cargo.toml", {
+  "[package]",
+  'name = "custom"',
+  'version = "0.1.0"',
+  'edition = "2021"',
+  "[[bin]]",
+  'name = "chosen-name"',
+  'path = "program.rs"',
+})
+write(project .. "/Custom path's/program.rs", { "fn main() {}" })
+write(project .. "/Workspace/Cargo.toml", { "[workspace]", 'members = ["one", "two"]', 'resolver = "2"' })
+for _, member in ipairs({ "one", "two" }) do
+  write(project .. "/Workspace/" .. member .. "/Cargo.toml", {
+    "[package]",
+    'name = "' .. member .. '"',
+    'version = "0.1.0"',
+    "[[bin]]",
+    'name = "shared"',
+    'path = "src/main.rs"',
+  })
+  write(project .. "/Workspace/" .. member .. "/src/main.rs", { 'fn main() { println!("MEMBER_' .. member .. '"); }' })
+end
 
 --- Open `file` (relative to the project; created if missing) and return its path.
 local function open(file, lines)
@@ -63,8 +100,31 @@ h.test("dry run: cpp compiles with clang++ to a temp binary, then runs it", func
   assert_compiles(dry_run("main.cpp"), "clang++", project .. "/main.cpp")
 end)
 
-h.test("dry run: rust inside a Cargo project runs with cargo run", function()
-  h.eq("cargo run --manifest-path " .. q(project .. "/Cargo/Cargo.toml"), dry_run("Cargo/src/main.rs"))
+local function cargo_command(manifest, flag, name)
+  local args = " --manifest-path " .. q(project .. "/" .. manifest) .. " " .. flag .. " " .. q(name)
+  return "cargo clippy" .. args .. " && cargo run" .. args
+end
+
+h.test("dry run: Cargo main.rs selects its named binary for Clippy and execution", function()
+  h.eq(cargo_command("Cargo/Cargo.toml", "--bin", "scratch"), dry_run("Cargo/src/main.rs"))
+end)
+
+h.test("dry run: nested Cargo binaries and executable examples select their target", function()
+  h.eq(cargo_command("Cargo/Cargo.toml", "--bin", "nested"), dry_run("Cargo/src/bin/nested/main.rs"))
+  h.eq(cargo_command("Cargo/Cargo.toml", "--example", "demo"), dry_run("Cargo/examples/demo.rs"))
+end)
+
+h.test("dry run: explicit Cargo names and quoted custom paths come from metadata", function()
+  h.eq(cargo_command("Custom path's/Cargo.toml", "--bin", "chosen-name"), dry_run("Custom path's/program.rs"))
+end)
+
+h.test("dry run: workspace members with the same binary name select the current package", function()
+  h.eq(cargo_command("Workspace/two/Cargo.toml", "--bin", "shared"), dry_run("Workspace/two/src/main.rs"))
+end)
+
+h.test("dry run: the current Rust binary is selected in a multi-binary Cargo project", function()
+  local cmd = dry_run("Cargo/src/bin/a1.rs")
+  h.eq(true, cmd:find("--bin " .. q("a1"), 1, true) ~= nil, "selects a1 instead of an ambiguous cargo run: " .. cmd)
 end)
 
 h.test("dry run: a standalone .rs compiles with rustc to a temp binary, then runs it", function()
@@ -78,10 +138,10 @@ local function terminal_windows()
   end, vim.api.nvim_list_wins())
 end
 
---- Assert that the terminal in `win` shows `want` on some line within 5s.
-local function terminal_shows(win, want)
+--- Wait for output; Cargo fixtures allow extra time for a cold compile and link.
+local function terminal_shows(win, want, timeout)
   local lines
-  local found = vim.wait(5000, function()
+  local found = vim.wait(timeout or 5000, function()
     lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
     return vim.iter(lines):any(function(l)
       return l:find(want, 1, true) ~= nil
@@ -125,17 +185,94 @@ h.test("running again reuses the one terminal split", function()
   h.eq(1, #terminals, "no leftover terminal buffers")
 end)
 
-h.test("an unsupported filetype reports no runner and runs nothing", function()
+h.test(":RunFile runs the selected Cargo file with Clippy, ignoring broken siblings and default-run", function()
   h.close_splits()
-  open("notes.md")
+  open("Cargo/src/bin/a1.rs")
+  local cwd = vim.fn.getcwd()
+  vim.cmd.RunFile()
+  local wins = terminal_windows()
+  h.eq(1, #wins)
+  terminal_shows(wins[1], "CURRENT_FILE_A1", 30000)
+  h.eq(cwd, vim.fn.getcwd(), "editor directory stays unchanged")
+end)
+
+h.test(":RunFile saves a new Cargo target before resolving it", function()
+  h.close_splits()
+  local path = project .. "/Cargo/src/bin/new-target.rs"
+  vim.cmd.edit({ vim.fn.fnameescape(path), bang = true })
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'fn main() { println!("NEW_TARGET_SAVED"); }' })
+  vim.cmd.RunFile()
+  h.eq(1, vim.fn.filereadable(path))
+  terminal_shows(terminal_windows()[1], "NEW_TARGET_SAVED", 30000)
+end)
+
+h.test(":RunFile runs the current workspace member", function()
+  h.close_splits()
+  open("Workspace/two/src/main.rs")
+  vim.cmd.RunFile()
+  terminal_shows(terminal_windows()[1], "MEMBER_two", 30000)
+end)
+
+h.test(":RunFile resolves relative files from a standalone script's folder", function()
+  h.close_splits()
+  write(project .. "/script folder/input.txt", { "SIBLING_INPUT" })
+  open("script folder/read.lua", { 'print(assert(io.open("input.txt")):read("*a"))' })
+  local cwd = vim.fn.getcwd()
+  vim.cmd.RunFile()
+  terminal_shows(terminal_windows()[1], "SIBLING_INPUT")
+  h.eq(cwd, vim.fn.getcwd())
+end)
+
+--- Run the public command while collecting its user-facing feedback.
+local function run_with_notifications()
   local messages = {}
   local notify = vim.notify
+  ---@diagnostic disable-next-line: duplicate-set-field -- Replace Neovim's callback to capture feedback.
   vim.notify = function(msg)
     table.insert(messages, msg)
   end
   local ok, err = pcall(vim.cmd.RunFile)
   vim.notify = notify
   h.eq(true, ok, tostring(err))
+  return messages
+end
+
+h.test("a Rust module reports that it is not runnable instead of choosing another binary", function()
+  h.close_splits()
+  open("Cargo/src/utils.rs")
+  local messages = run_with_notifications()
+  h.eq(1, #messages)
+  h.eq(true, messages[1]:find("not a runnable Cargo binary or example", 1, true) ~= nil, messages[1])
+  h.eq({}, terminal_windows())
+end)
+
+h.test("invalid Cargo manifests report discovery failure and run nothing", function()
+  h.close_splits()
+  write(project .. "/Broken/Cargo.toml", { "invalid TOML" })
+  open("Broken/src/main.rs", { "fn main() {}" })
+  local messages = run_with_notifications()
+  h.eq(1, #messages)
+  h.eq(true, messages[1]:find("Cannot resolve Cargo target:", 1, true) ~= nil, messages[1])
+  h.eq({}, terminal_windows())
+end)
+
+h.test("Clippy failure prevents running the selected target", function()
+  h.close_splits()
+  open("Cargo/src/bin/lint-failure.rs", {
+    "#[deny(clippy::eq_op)]",
+    'fn main() { let _ = 1 == 1; println!("MUST_NOT_EXECUTE"); }',
+  })
+  local cmd = require("runner").run({ dry_run = true })
+  local result = vim.system({ vim.o.shell, "-c", cmd }, { cwd = project .. "/Cargo", text = true }):wait(10000)
+  h.eq(true, result.code ~= 0, "Clippy rejects the target")
+  h.eq(true, result.stderr:find("equal expressions", 1, true) ~= nil, result.stderr)
+  h.eq(false, result.stdout:find("MUST_NOT_EXECUTE", 1, true) ~= nil, "program never runs")
+end)
+
+h.test("an unsupported filetype reports no runner and runs nothing", function()
+  h.close_splits()
+  open("notes.md")
+  local messages = run_with_notifications()
   h.eq({ "No runner for markdown" }, messages)
   h.eq({}, terminal_windows(), "no terminal opened")
   h.eq(nil, require("runner").run({ dry_run = true }), "dry run resolves nothing")

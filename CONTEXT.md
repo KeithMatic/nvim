@@ -225,6 +225,22 @@ _Avoid_: snippet mode, snippets on/off
 Saves the current file and runs it in a reused bottom terminal.
 _Avoid_: Code runner, executor
 
+**Current file**:
+The named buffer in the editor window where the **Runner** is invoked.
+_Avoid_: Project default
+
+**Cargo target**:
+A runnable binary or executable example whose entry source file Cargo associates with the **Current file**.
+_Avoid_: Any Rust file
+
+**Clippy**:
+The Rust linter the **Runner** uses to check the selected **Cargo target** before running it.
+_Avoid_: Clips
+
+**Package folder**:
+The folder containing the selected **Cargo target**'s package manifest, including for a workspace member.
+_Avoid_: Workspace root (when referring to an individual member)
+
 **Smart semicolon**:
 A `;` typed mid-line lands at the end of the code; typing it again straight away puts it back where the cursor was.
 
