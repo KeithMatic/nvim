@@ -217,6 +217,29 @@ local function inlay_hints()
   persist("lsp.inlay_hints", Snacks.toggle.inlay_hints(), "<leader>uh", { restore = false })
 end
 
+local function smooth_scroll()
+  if LazyVim.has("mini.animate") and vim.g.neovide == nil then
+    LazyVim.on_load("mini.animate", function()
+      local scroll = require("mini.animate").config.scroll
+      persist(
+        "ui.smooth_scroll",
+        Snacks.toggle({
+          name = "Smooth Scroll",
+          get = function()
+            return scroll.enable
+          end,
+          set = function(enabled)
+            scroll.enable = enabled
+          end,
+        }),
+        "<leader>uS"
+      )
+    end)
+  else
+    persist("ui.smooth_scroll", Snacks.toggle.scroll(), "<leader>uS")
+  end
+end
+
 local function ordinary()
   persist("diagnostics.enabled", Snacks.toggle.diagnostics(), "<leader>ud")
   persist(
@@ -238,7 +261,7 @@ local function ordinary()
   local block_guide = Snacks.toggle.indent()
   block_guide.opts.name = "Block Guide"
   persist("ui.indent_guides", block_guide, "<leader>ug")
-  persist("ui.smooth_scroll", Snacks.toggle.scroll(), "<leader>uS")
+  smooth_scroll()
   require("cursor_line").setup()
   persist("ui.cursor_line", require("cursor_line").toggle(), "<leader>uH")
   persist("completion.snippets", require("snippet_toggle").toggle(), "<leader>uk")
@@ -247,6 +270,16 @@ end
 -- A fresh process starts these off already, so their saved state is never
 -- applied (forcing them off would load the profiler and warn it isn't running).
 local function temporary_modes()
+  local locations = Snacks.profiler.loc
+  local ts_locs = locations.ts_locs
+  locations.ts_locs = function(file)
+    -- Neovim's loader can report a runtime path without its Lua extension.
+    if vim.fn.filereadable(file) == 0 then
+      return vim.fn.filereadable(file .. ".lua") == 1 and ts_locs(file .. ".lua") or {}
+    end
+    return ts_locs(file)
+  end
+
   local function temporary(key, toggle, mapping)
     return persist(key, toggle, mapping, { restore = false })
   end

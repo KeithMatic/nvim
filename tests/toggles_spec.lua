@@ -152,3 +152,24 @@ h.test("the statusline filename migrates from theme state", function()
   child("migration", nil, { statusline_filename = false, theme = "tokyonight-moon" })
   child("override", { ["ui.statusline_filename"] = true }, { statusline_filename = false, theme = "tokyonight-moon" })
 end)
+
+h.test("the profiler can trace a new require and show results", function()
+  h.feed(vim.g.mapleader .. "dpp", "mx")
+  h.eq(true, Snacks.profiler.running())
+  package.preload.toggle_probe = function()
+    return {}
+  end
+  require("toggle_probe")
+  h.feed(vim.g.mapleader .. "dpp", "mx")
+  h.eq(false, Snacks.profiler.running())
+  local opened = vim.wait(2000, function()
+    for _, picker in ipairs(Snacks.picker.get()) do
+      if picker.opts.title == "Snacks Profiler" then
+        return true
+      end
+    end
+    return false
+  end)
+  h.eq({}, h.errors())
+  h.eq(true, opened, "profiler results picker opened")
+end)

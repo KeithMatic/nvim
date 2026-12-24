@@ -499,6 +499,7 @@ return {
       })
     end,
     opts = {
+      profiler = { filter_mod = { ["^noice"] = false } },
       -- The Block guide: only the block the cursor is in (its bracket lines
       -- too), no guides for the others. Snacks colours it by indent level, which
       -- matches the Rainbow brackets in formatted code, faded (lua/theme.lua).

@@ -278,12 +278,10 @@ h.test("the filetype on the right says whether a language server is working", fu
   h.eq(fg("DiagnosticOk"), drawn().colour(lua), "filetype with lua_ls attached")
 
   for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
-    client:stop(true)
+    vim.lsp.buf_detach_client(buf, client.id)
   end
-  vim.wait(5000, function()
-    return #vim.lsp.get_clients({ bufnr = buf }) == 0
-  end, 50)
-  h.eq(fg("DiagnosticError"), drawn().colour(lua), "filetype with its server stopped")
+  h.eq(0, #vim.lsp.get_clients({ bufnr = buf }), "all clients detached")
+  h.eq(fg("DiagnosticError"), drawn().colour(lua), "filetype with no clients attached")
 
   editing_changed_file()
   local text = require("mini.icons").get("file", file) .. " text"
