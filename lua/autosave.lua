@@ -27,8 +27,10 @@ end
 
 function M.setup()
   local group = vim.api.nvim_create_augroup("autosave", { clear = true })
+  -- Allow BufWritePre to run when an autosave writes inside another autocmd.
   vim.api.nvim_create_autocmd({ "InsertLeave", "BufLeave" }, {
     group = group,
+    nested = true,
     callback = function(ev)
       -- Mid-snippet, leaving Insert only moves on to the next placeholder.
       if ev.event == "InsertLeave" and vim.snippet.active() then
@@ -39,6 +41,7 @@ function M.setup()
   })
   vim.api.nvim_create_autocmd("FocusLost", {
     group = group,
+    nested = true,
     callback = function()
       for _, buf in ipairs(vim.api.nvim_list_bufs()) do
         save(buf)

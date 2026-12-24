@@ -260,6 +260,22 @@ _Avoid_: Hunk mode, review mode
 
 ### Tools
 
+**Cheat sheet**:
+The existing README-based float opened from the Dashboard or `<leader>sK`.
+_Avoid_: Bundled references
+
+**Bundled references**:
+Searchable general Vim, regex, character and plugin reference material.
+_Avoid_: Personal cheat sheet
+
+**Table preview**:
+An opt-in tabular view of a CSV or TSV file.
+_Avoid_: Database client
+
+**Editing feedback**:
+Short theme-aware highlights showing the affected text after editing operations.
+_Avoid_: Persistent decoration
+
 **Database client**:
 The one database UI: connections, the Database drawer, and results that page, edit and export. SQL table and column completion in `.sql` files doesn't depend on it.
 _Avoid_: DBUI, sqmeow, dadbod (the plugins, not the concept)

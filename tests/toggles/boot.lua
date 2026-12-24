@@ -33,6 +33,8 @@ h.test("restores ordinary toggles and leaves temporary modes off", function()
     return false
   end)
   h.eq(false, vim.b.autoformat, "buffer formatting in a file opened after startup")
+  h.feed("ilocal x={1,2}jk", "xt")
+  h.eq({ "local x={1,2}" }, vim.fn.readfile(vim.api.nvim_buf_get_name(0)), "saved format preference on disk")
   h.eq(false, vim.wo.wrap, "wrap in a file opened after startup")
   h.eq(true, vim.wo.spell, "spelling in a file opened after startup")
   h.eq(true, vim.g.minianimate_disable, "animations")

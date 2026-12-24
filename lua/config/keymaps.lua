@@ -36,11 +36,34 @@ local function in_file(keys, own)
   end
 end
 
+-- Let Neovim consume the count and set the change marks. Upstream :undo drops counts.
+local function history(key, group)
+  key = vim.keycode(key)
+  return function()
+    local tick = vim.b.changedtick
+    vim.cmd.normal({ args = { vim.v.count1 .. key }, bang = true })
+    if tick == vim.b.changedtick then
+      return
+    end
+    local first = vim.api.nvim_buf_get_mark(0, "[")
+    local last = vim.api.nvim_buf_get_mark(0, "]")
+    require("undo-glow").highlight_region({
+      hlgroup = group,
+      s_row = first[1] - 1,
+      s_col = first[2],
+      e_row = last[1] - 1,
+      e_col = last[2] + 1,
+    })
+  end
+end
+
 -- The Terminal manager (lua/terminal.lua) takes over LazyVim's Snacks terminal keys.
 local terminal = require("terminal")
 -- <C-/> shows or hides it from Normal and Terminal mode; terminals send <C-_>.
 local toggle_terminal = { terminal.toggle, desc = "Toggle Terminal Manager" }
 local toggle_terminal_alias = { terminal.toggle, desc = "which_key_ignore" }
+
+local redo = { history("<C-r>", "UgRedo"), desc = "Redo" }
 
 set_keymaps({
   n = {
@@ -91,7 +114,9 @@ set_keymaps({
     ["<C-c>"] = { "<Cmd>%y+<CR>", desc = "Copy File to Clipboard" },
     -- The enclosing { } block, linewise. Bare Y now waits timeoutlen.
     ["YY"] = { "va{Vy", desc = "Yank Brace Block" },
-    ["U"] = { "<Cmd>redo<CR>", desc = "Redo" },
+    ["u"] = { history("u", "UgUndo"), desc = "Undo" },
+    ["U"] = redo,
+    ["<C-r>"] = redo,
     -- An operator (lua/whitespace.lua), so . repeats it.
     ["d."] = { require("whitespace").shrink_operator, expr = true, desc = "Delete Extra Space" },
 

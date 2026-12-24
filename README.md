@@ -85,6 +85,7 @@ own. The words used below (Tint, Layer, Buffer sticks, ...) are defined in [CONT
 
 ### Editing
 
+- **Editing feedback**: undo, redo, yank and paste briefly highlight the affected text using the active theme.
 - **Smart semicolon**: in C-like languages, typing `;` mid-line puts it at the end of the code.
   Typing `;` again straight away moves it back to where the cursor was.
 - **Tabout**: `<Tab>` moves past the closer under the cursor: a closing bracket (`)`, `]`, `}`,
@@ -106,6 +107,17 @@ own. The words used below (Tint, Layer, Buffer sticks, ...) are defined in [CONT
 
 ### Tools
 
+- **Table preview** opens the current CSV or TSV buffer, including unsaved edits, in a read-only
+  float. It requires Python 3, a unique header for each column and consistent row widths.
+  Quoted line breaks appear as `↵`. Press `q` to return to the original position.
+- **SQL queries** use the saved CSV or TSV as DuckDB's `data` table. Install the DuckDB CLI on
+  your PATH or run `:CsvSqlInstall` once. Run `:CsvSql SELECT * FROM data WHERE price > 10`
+  in the viewer. The default view shows up to 1,000 rows. Use `:CsvSqlWatch` for live updates.
+  The viewer is read-only. SQL runs with your account's file access, so use trusted queries.
+- **Brewfile** actions use the formula or cask on the cursor line. Uninstall asks for confirmation.
+  Opening the file is passive. Package actions leave the Brewfile on disk alone.
+
+- **Bundled references** (`<leader>s?`, `:Cheatsheet`): search Vim, regex, characters and plugin references.
 - **Terminal manager** (`<C-/>`): a float of named terminals beside a **Terminal list** (`a` add,
   `e` rename, `d` delete, a number switches). `q`/`<Esc>` hide it with every shell still running, and
   `<Esc><Esc>` leaves terminal mode. `<leader>ft`/`<leader>fT` add a terminal at the project root or
@@ -168,7 +180,8 @@ any prefix.
 | `<Esc>` | Escape and clear the search highlight |
 | `<C-a>` ★ | Select all (normal; increment stays on visual `g<C-a>`) |
 | `<C-c>` ★ | Copy the whole file to the system clipboard |
-| `U` ★ | Redo |
+| `u` ★ | Undo with brief feedback |
+| `U` / `<C-r>` ★ | Redo with brief feedback |
 | `s` / `S` | Flash jump / Flash Treesitter select |
 | `<C-Space>` | Treesitter incremental selection |
 | `H` / `L` ★ | Previous / next file in the Column order |
@@ -228,6 +241,7 @@ any prefix.
 | `<leader>sd` / `<leader>sD` | Diagnostics (all / buffer) |
 | `<leader>sh` / `<leader>sM` | Help pages / man pages |
 | `<leader>sk` | Keymaps (search them all) |
+| `<leader>s?` ★ | Search bundled Vim and plugin references |
 | `<leader>sK` ★ | Cheat sheet: this README in a float |
 | `<leader>sC` / `<leader>sc` | Commands / command history |
 | `<leader>s/` | Search history |
@@ -460,10 +474,27 @@ A Layer lays one-key actions over the usual keys until you leave it. `?` lists i
 | `d` | Diff the file |
 | `w` | Word diff |
 
+### Table and Brewfile keys
+
+The local leader is `\`. These keys are local to the indicated files.
+
+| Key | Action |
+| --- | --- |
+| `<localleader>tv` ★ | Preview a CSV or TSV in a float |
+| `<localleader>ts` ★ | Open a saved CSV or TSV for SQL queries |
+| `<localleader>bi` ★ | Install the current Brewfile package |
+| `<localleader>bu` ★ | Upgrade the current Brewfile package |
+| `<localleader>bd` ★ | Uninstall the current Brewfile package after confirmation |
+
 ### Commands
 
 | Command | Action |
 | --- | --- |
+| `:DataViewer` ★ | Preview the current CSV or TSV |
+| `:CsvSqlOpen %` / `:CsvSqlClose` | Open / close the saved table |
+| `:CsvSqlEditor` / `:CsvSqlSummarize` | Edit a query / show column statistics |
+| `:BrewfileInstall` / `:BrewfileUpgrade` / `:BrewfileUninstall` ★ | Manage the package under the cursor in a Brewfile |
+| `:Cheatsheet` | Search bundled references |
 | `:RunFile` ★ | Save and run the current file (the Runner) |
 | `:Tint <#rrggbb> <fade 0-1>` ★ | Set the Tint colour and how strongly it shows |
 | `:ToggleStateReset` ★ | Restore every remembered toggle to its default |

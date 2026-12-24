@@ -10,3 +10,14 @@
 require("semicolon").setup()
 require("runner").setup()
 require("autosave").setup()
+
+if vim.fn.exists("##TextPutPost") == 1 then
+  -- Native operator events know the register type, including blockwise puts.
+  local group = vim.api.nvim_create_augroup("lazyvim_highlight_yank", { clear = true })
+  vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
+    group = group,
+    callback = function(ev)
+      vim.hl.hl_op({ higroup = ev.event == "TextYankPost" and "UgYank" or "UgPaste", timeout = 160 })
+    end,
+  })
+end

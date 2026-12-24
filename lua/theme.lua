@@ -243,6 +243,7 @@ local transparency = {
     "SnacksInput",
     "SnacksNotifier",
     "SnacksPicker",
+    "Telescope",
     "WhichKey",
   },
   -- Blocks inside the text, by prefix: diagnostics at the end of a line, inlay
