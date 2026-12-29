@@ -73,6 +73,7 @@ set_keymaps({
     ["gco"] = { '<Cmd>lua require("celeste_comment").H.insert_comment("below")<CR>', desc = "Add Comment Below" },
     ["gcO"] = { '<Cmd>lua require("celeste_comment").H.insert_comment("above")<CR>', desc = "Add Comment Above" },
 
+    ["<leader>cK"] = { "<Cmd>lua vim.lsp.buf.hover()<CR>", desc = "Show Documentation" },
     -- The code runner (:RunFile, set up in autocmds.lua). <leader>cx is free in LazyVim's "code" group.
     ["<leader>cx"] = { "<Cmd>RunFile<CR>", desc = "Run File" },
 
@@ -89,15 +90,6 @@ set_keymaps({
         terminal.new_at(vim.fn.expand("%:p:h"))
       end,
       desc = "Open Terminal (File Dir)",
-    },
-
-    -- The cheat sheet: every keymap and feature (the README), from anywhere.
-    -- <leader>sK is free beside LazyVim's <leader>sk, which searches the keymaps.
-    ["<leader>sK"] = {
-      function()
-        require("cheat_sheet").open()
-      end,
-      desc = "Open Keymaps & Features",
     },
 
     -- mini.files on the current file, as <leader>fm; the cwd for a buffer with no file.
@@ -145,6 +137,8 @@ set_keymaps({
   },
 
   i = {
+    -- Mark the next InsertLeave before it can run the ordinary autosave.
+    ["jk"] = { "<Cmd>let b:format_save = 1<CR><Esc>", desc = "Format and Save File" },
     ["<M-o>"] = { "<C-o>o", desc = "Open Line Below" },
     ["<M-O>"] = { "<C-o>O", desc = "Open Line Above" },
     -- <M-j>/<M-k> stay LazyVim's move-line. <C-d>/<C-t> keep the cursor on its character.

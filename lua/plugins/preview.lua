@@ -11,8 +11,6 @@ return {
     dependencies = { "selimacerbas/kitehost.nvim" },
     cmd = "MdKite",
     keys = {
-      -- <leader>cp is the key the markdown extra gave markdown-preview.nvim.
-      { "<leader>cp", "<cmd>MdKite toggle<cr>", ft = "markdown", desc = "Toggle Markdown Preview" },
       { "<leader>vm", "<cmd>MdKite toggle<cr>", ft = "markdown", desc = "Toggle Markdown Preview" },
     },
     -- Both are mdkite's defaults, pinned so an upstream change can't move them.

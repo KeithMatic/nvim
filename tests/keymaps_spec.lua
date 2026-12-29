@@ -14,6 +14,18 @@ local function desc(lhs, mode)
   return vim.fn.maparg(lhs, mode, false, true).desc
 end
 
+h.test("<leader>cK shows documentation in the Code menu", function()
+  local map = vim.fn.maparg(vim.keycode("<leader>cK"), "n", false, true)
+  h.eq("Show Documentation", map.desc)
+  local hover, called = vim.lsp.buf.hover, false
+  vim.lsp.buf.hover = function()
+    called = true
+  end
+  h.feed(vim.g.mapleader .. "cK", "mx")
+  vim.lsp.buf.hover = hover
+  h.eq(true, called)
+end)
+
 h.test("the existing keys win over the ported duplicates", function()
   h.eq("Prev File", desc("H", "n"), "H: the Buffer sticks")
   h.eq("Next File", desc("L", "n"), "L: the Buffer sticks")

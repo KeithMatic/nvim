@@ -185,7 +185,7 @@ and lualine. The startup comparison checks every attribute, not only backgrounds
 
 - A plugin that names an accent `…Title`, `…Icon` or `…Prompt` and links it to a solid group loses
   that accent. Example: a selected-tab title linked to `TabLineSel`.
-- The Float sweep's openers depend on plugin APIs (noice, Snacks, blink, lspsaga), and may break
+- The Float sweep's openers depend on plugin APIs (noice, Snacks, blink), and may break
   when a plugin updates.
 - Restyling on every `LazyLoad` costs startup time; measure it, and coalesce bursts into one pass
   per tick if it's noticeable.

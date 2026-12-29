@@ -81,6 +81,34 @@ return {
     },
   },
   {
+    "hrsh7th/nvim-cmp",
+    optional = true,
+    opts = function(_, opts)
+      opts.window = vim.tbl_deep_extend("force", opts.window or {}, { completion = { scrollbar = false } })
+      local cmp = require("cmp")
+      local snippets = require("snippet_toggle")
+      opts.mapping["<C-q>"] = cmp.mapping(function(fallback)
+        if not snippets.flip_in_menu() then
+          fallback()
+        end
+      end, { "i" })
+      for _, source in ipairs(opts.sources) do
+        local filter = source.entry_filter
+        source.entry_filter = function(entry, ctx)
+          return snippets.filter_entry(entry) and (not filter or filter(entry, ctx))
+        end
+      end
+      -- LazyVim's SQL extra copies only source names into a buffer-local list.
+      vim.api.nvim_create_autocmd("InsertEnter", {
+        callback = function()
+          for _, source in ipairs(cmp.get_config().sources) do
+            source.entry_filter = source.entry_filter or snippets.filter_entry
+          end
+        end,
+      })
+    end,
+  },
+  {
     "neovim/nvim-lspconfig",
     -- A function, since a `keys` list in opts would replace LazyVim's.
     opts = function(_, opts)
@@ -90,19 +118,16 @@ return {
       table.insert(opts.servers["*"].keys, { "<c-k>", false, mode = "i" })
     end,
   },
-  -- Better escape: jj and jk leave insert mode and the cmdline (searches too,
-  -- abandoning them). The j is typed at once and removed if the second key
-  -- follows within 200 ms, so typing never pauses; j and k are both mapped in
-  -- those modes. Visual, select and terminal modes keep j (lazygit gets jj).
+  -- jk cancels commands and searches without delaying a typed j. Insert mode
+  -- uses native mappings so a previous escape cannot consume the next edit.
   {
     "max397574/better-escape.nvim",
     event = "VeryLazy",
     opts = {
-      timeout = 200,
+      timeout = 300,
       default_mappings = false,
       mappings = {
-        i = { j = { j = "<Esc>", k = "<Esc>" } },
-        c = { j = { j = "<C-c>", k = "<C-c>" } },
+        c = { j = { k = "<C-c>" } },
       },
     },
   },

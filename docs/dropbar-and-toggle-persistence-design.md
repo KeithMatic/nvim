@@ -126,13 +126,13 @@ A global wrapper around `Snacks.toggle` was rejected because it would depend on 
 
 ## Routine choices
 
-- Lspsaga remains installed for rename and outline. Set `symbol_in_winbar.enable = false`, remove the Lspsaga Breadcrumbs redraw/autocommand code, and remove its ownership of `<leader>kb`.
+- Lspsaga is removed. Rename is the inc-rename extra's `<leader>cr`, the outline is Aerial's `<leader>cs`, and Dropbar owns the Breadcrumbs. This also removes the Lspsaga Breadcrumbs redraw/autocommand code and its ownership of `<leader>kb`.
 - Install `Bekaboo/dropbar.nvim`.
 - Install `nvim-telescope/telescope-fzf-native.nvim` as Dropbar's dependency with `build = "make"`. Dropbar consumes its native fzf support directly; this does not require changing the existing picker.
 - Set `vim.o.mousemoveevent = true` so Dropbar's default bar and menu hover behavior works.
 - Use Dropbar's default source chain: project-relative path plus LSP symbols with a Tree-sitter fallback, Markdown path plus headings, and terminal switching in terminal buffers.
 - Keep Dropbar's truncation behavior for narrow windows.
-- Reuse `<leader>kb` as the persistent Dropbar toggle.
+- Map `<leader>uB` as the persistent Dropbar toggle, beside the other `<leader>u` toggles. `<leader>kb` is retired.
 - Add Dropbar's documented normal-mode mappings: `<leader>;` to pick a Breadcrumbs component, `[;` to jump to the current context start, and `];` to select the next context.
 - Apply the Menu keys in both the normal Dropbar menu and its fuzzy prompt:
   - `Ctrl-h`: close the current menu, or leave fuzzy mode and return to the menu;
@@ -194,7 +194,7 @@ Add Dropbar beside the other UI plugin specs. Its enable function must combine D
 
 The dependency declaration must build native fzf support with `make`. The config should extend Dropbar's default menu and fzf keymaps rather than replacing the full tables, so upstream mouse and Enter behavior remains present.
 
-The Lspsaga spec keeps its existing rename and outline keys and setup, but disables Breadcrumbs. The which-key group can be renamed from “lspsaga” to a neutral navigation label if it still contains actions from both plugins; no key behavior depends on that label.
+The Lspsaga spec is removed, with its `Saga` Transparency prefix and lockfile entry. Its rename gives way to the inc-rename extra's `<leader>cr`, and its outline key `<leader>ko` to Aerial's `<leader>cs`.
 
 ### Restoring LazyVim toggles
 
@@ -204,14 +204,14 @@ Local-option adapters save the last selected value as the next-start default and
 
 ## Acceptance criteria
 
-- Lspsaga rename and outline still work.
-- No Lspsaga Breadcrumbs appear.
+- `<leader>cr` renames through the inc-rename extra.
+- Lspsaga is not installed.
 - Dropbar Breadcrumbs appear in eligible file, Markdown, and terminal buffers.
 - Dropbar uses the documented path and symbol fallback chain.
 - `mousemoveevent` is enabled and mouse hover/click behavior works in the bar and menus.
 - Fuzzy mode opens with `i` and filters through the native fzf dependency.
 - `Ctrl-h/j/k/l` follow the Menu keys contract in normal and fuzzy Dropbar menus.
-- `<leader>;`, `[;`, `];`, and `<leader>kb` perform their specified actions.
+- `<leader>;`, `[;`, `];`, and `<leader>uB` perform their specified actions.
 - Turning Dropbar off and restarting keeps it off; turning it on and restarting keeps it on.
 - The tabline and every other registered ordinary toggle restore their last saved values after restart.
 - Local toggle values become defaults for buffers opened after the next start.

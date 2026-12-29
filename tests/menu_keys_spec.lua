@@ -1,5 +1,19 @@
 local h = require("harness")
 
+local engine = (LazyVim.config.get_default("cmp") or {}).name or "none"
+if engine == "nvim-cmp" then
+  h.eq(true, LazyVim.has(engine), "Missing completion engine: " .. engine)
+  require("completion.nvim_cmp")
+  return
+end
+h.eq(true, LazyVim.has("blink.cmp"), "Blink mappings need blink.cmp, active engine: " .. engine)
+
+h.test("nvim-cmp applies the same snippet preference in its live menu", function()
+  h.without_saved_toggles(function()
+    h.boot("completion/nvim_cmp.lua", { NVIM_CMP = "nvim-cmp" })
+  end)
+end)
+
 local feed, drive = h.feed, h.drive
 
 --- A fresh scratch buffer holding `lines`, with the cursor at `pos` ({row, col}).

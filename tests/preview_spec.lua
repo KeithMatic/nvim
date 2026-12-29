@@ -45,13 +45,13 @@ h.test("<leader>v keys drive the Live server", function()
   end
 end)
 
-h.test("<leader>vm and <leader>cp toggle the Markdown preview in a Markdown buffer", function()
+h.test("<leader>vm toggles the Markdown preview in a Markdown buffer", function()
   local leader = vim.g.mapleader
   h.open("md")
   -- Until mdkite loads, the buffer holds lazy's stub, which runs the key's rhs
   -- from the plugin's keys handler: check both.
   local handler = require("lazy.core.config").plugins["mdkite.nvim"]._.handlers.keys
-  for _, lhs in ipairs({ "vm", "cp" }) do
+  for _, lhs in ipairs({ "vm" }) do
     local mapping = vim.fn.maparg(leader .. lhs, "n", false, true)
     h.eq("Toggle Markdown Preview", mapping.desc, "<leader>" .. lhs)
     h.eq(1, mapping.buffer, "<leader>" .. lhs .. " is buffer-local")
@@ -60,10 +60,10 @@ h.test("<leader>vm and <leader>cp toggle the Markdown preview in a Markdown buff
   end
 end)
 
-h.test("<leader>vm and <leader>cp aren't set outside Markdown", function()
+h.test("<leader>vm isn't set outside Markdown", function()
   local leader = vim.g.mapleader
   h.open("lua")
-  for _, lhs in ipairs({ "vm", "cp" }) do
+  for _, lhs in ipairs({ "vm" }) do
     h.eq("", vim.fn.maparg(leader .. lhs, "n"), "<leader>" .. lhs .. " in a Lua buffer")
   end
 end)

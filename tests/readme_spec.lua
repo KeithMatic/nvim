@@ -1,4 +1,4 @@
--- The README's keymap tables are the cheat sheet (<leader>sK), so every key
+-- The README's keymap tables are the cheat sheet (Dashboard key), so every key
 -- this config defines with a description has to be in them: as a code span in
 -- the first cell of a table row. A key that does different things in different
 -- modes (<C-a>: select all, or the line's start in insert) needs a row naming

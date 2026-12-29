@@ -20,3 +20,16 @@ end)
 h.test("the configured Mix names only Curated themes and overrides nothing the config sets", function()
   h.eq({}, require("mix").problems())
 end)
+
+h.test("a tab indent draws as blank space, with no marker", function()
+  vim.cmd.enew({ bang = true })
+  vim.bo.expandtab, vim.bo.tabstop = false, 4
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "\t\tx" })
+  vim.cmd.redraw()
+  local pos = vim.fn.screenpos(0, 1, 1)
+  local drawn = {}
+  for col = pos.col, pos.col + 8 do
+    drawn[#drawn + 1] = vim.fn.screenstring(pos.row, col)
+  end
+  h.eq("        x", table.concat(drawn), "the first row as drawn")
+end)

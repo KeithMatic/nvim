@@ -285,7 +285,7 @@ local function temporary_modes()
   end
 
   temporary("mode.dim", Snacks.toggle.dim(), "<leader>uD")
-  temporary("mode.zoom", Snacks.toggle.zoom(), "<leader>wm"):map("<leader>uZ")
+  temporary("mode.zoom", Snacks.toggle.zoom(), "<leader>wm")
   temporary("mode.zen", Snacks.toggle.zen(), "<leader>uz")
   temporary("mode.profiler", Snacks.toggle.profiler(), "<leader>dpp")
   temporary("mode.profiler_highlights", Snacks.toggle.profiler_highlights(), "<leader>dph")
