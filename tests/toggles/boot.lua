@@ -11,6 +11,14 @@ h.test("restores ordinary toggles and leaves temporary modes off", function()
     h.eq(nil, theme.statusline_filename, "legacy value left in theme.json")
     h.eq("tokyonight-moon", theme.theme, "theme kept")
     return
+  elseif mode == "animation_default" then
+    h.eq(true, vim.g.minianimate_disable, "animations start off with nothing saved")
+    h.feed(vim.g.mapleader .. "ua", "mx")
+    h.eq(false, vim.g.minianimate_disable, "<leader>ua turns them on")
+    return
+  elseif mode == "animation_saved_on" then
+    h.eq(false, vim.g.minianimate_disable, "the saved choice wins over the default")
+    return
   elseif mode == "override" then
     h.eq(true, require("statusline").filename_toggle():get(), "new toggle state overrides legacy theme state")
     return
@@ -33,8 +41,13 @@ h.test("restores ordinary toggles and leaves temporary modes off", function()
     return false
   end)
   h.eq(false, vim.b.autoformat, "buffer formatting in a file opened after startup")
-  h.feed("ilocal x={1,2}jk", "xt")
+  h.feed("ilocal x={1,2}<Esc>", "xt")
+  require("autosave").flush()
   h.eq({ "local x={1,2}" }, vim.fn.readfile(vim.api.nvim_buf_get_name(0)), "saved format preference on disk")
+  h.feed("Ajk", "xt")
+  require("autosave").flush()
+  h.eq({ "local x = { 1, 2 }" }, vim.fn.readfile(vim.api.nvim_buf_get_name(0)), "explicit format and save")
+  h.eq(false, vim.b.autoformat, "saved buffer preference survives jk")
   h.eq(false, vim.wo.wrap, "wrap in a file opened after startup")
   h.eq(true, vim.wo.spell, "spelling in a file opened after startup")
   h.eq(true, vim.g.minianimate_disable, "animations")

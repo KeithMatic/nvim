@@ -3,7 +3,7 @@
 -- float borders the 'winborder' option doesn't reach, the Curated themes picker,
 -- the Buffer sticks, the motion hints, the Habit tips, the Rainbow brackets and
 -- the Block guide, Dropbar's Breadcrumbs,
--- lspsaga's rename and outline, and noice's cmdline popup (centred, with the Icon set's glyphs)
+-- and noice's cmdline popup (centred, with the Icon set's glyphs)
 -- and its menu, the Dashboard's header and sections (lua/dashboard.lua), and
 -- the picker's prompt and pointer (lua/picker.lua).
 -- Transparency the themes' own options leave out, and the tint, are done in
@@ -227,6 +227,23 @@ return {
       require("theme").with_background(function()
         require("modes").setup(opts)
       end)
+      -- Its return to Normal ends in a forced :redraw, painting the screen a
+      -- second time on every <Esc>: Neovim redraws before the next key anyway.
+      for _, autocmd in ipairs(vim.api.nvim_get_autocmds({ event = "ModeChanged" })) do
+        local callback = autocmd.callback
+        local source = type(callback) == "function" and debug.getinfo(callback, "S").source or ""
+        if source:match("/modes%.lua$") and vim.list_contains({ "*:n", "*:ni*" }, autocmd.pattern) then
+          vim.api.nvim_del_autocmd(autocmd.id)
+          vim.api.nvim_create_autocmd("ModeChanged", {
+            pattern = autocmd.pattern,
+            callback = function(ev)
+              require("theme").without_redraws(function()
+                callback(ev)
+              end)
+            end,
+          })
+        end
+      end
       require("line_number").setup()
     end,
   },
@@ -293,21 +310,6 @@ return {
     end,
   },
   {
-    -- Rename and outline only: LazyVim already gives the rest (code actions,
-    -- hover, diagnostics, references), and Dropbar owns the Breadcrumbs.
-    "nvimdev/lspsaga.nvim",
-    event = "LspAttach",
-    keys = {
-      { "<leader>kr", "<cmd>Lspsaga rename<cr>", desc = "Rename" },
-      { "<leader>ko", "<cmd>Lspsaga outline<cr>", desc = "Outline" },
-    },
-    opts = {
-      symbol_in_winbar = { enable = false },
-      lightbulb = { enable = false },
-      beacon = { enable = false },
-    },
-  },
-  {
     -- No diagnostic icons in the gutter: the message at the end of the line
     -- and the statusline's count already show them.
     "neovim/nvim-lspconfig",
@@ -350,7 +352,7 @@ return {
         desc = "Breadcrumbs Next Context",
       },
       {
-        "<leader>kb",
+        "<leader>uB",
         function()
           require("dropbar_config").toggle():toggle()
         end,
@@ -405,8 +407,22 @@ return {
   {
     "folke/which-key.nvim",
     opts = function(_, opts)
+      -- The popup opens at once after <leader> and <localleader>: they're only
+      -- ever pressed to pick from a menu. Other prefixes (g, z, d, y, [) keep
+      -- which-key's wait, else the popup would flash up on every gg or dw.
+      -- Keys are compared as typed bytes, whichever notation they arrive in.
+      local menus = vim.tbl_map(vim.keycode, { vim.g.mapleader, vim.g.maplocalleader })
+      local prefix_wait = 200 -- which-key's own default, in ms
+      opts.delay = function(ctx)
+        local keys = vim.keycode(ctx.keys)
+        for _, prefix in ipairs(menus) do
+          if prefix ~= "" and vim.startswith(keys, prefix) then
+            return 0
+          end
+        end
+        return ctx.plugin and 0 or prefix_wait
+      end
       -- Appended: a list in opts would replace LazyVim's groups, not add to them.
-      table.insert(opts.spec, { "<leader>k", group = "navigation" })
       table.insert(opts.spec, {
         "<leader>m",
         group = "habit tips",
@@ -418,6 +434,11 @@ return {
     "folke/noice.nvim",
     opts = function(_, opts)
       local icons = require("util.icons")
+      opts.views = vim.tbl_deep_extend("force", opts.views or {}, {
+        popup = { scrollbar = false },
+        popupmenu = { scrollbar = false },
+        cmdline_popup = { scrollbar = false },
+      })
       -- A cmdline format showing `glyph`: noice puts its own space after it.
       local function format_with(glyph)
         return { icon = vim.trim(glyph) }
@@ -453,7 +474,9 @@ return {
     "saghen/blink.cmp",
     opts = {
       completion = {
+        documentation = { window = { scrollbar = false } },
         menu = {
+          scrollbar = false,
           -- blink opens the cmdline's menu on the row after the one given here.
           -- By default that's the row below the cmdline's text: in noice's popup
           -- that's the bottom border, so give the frame's last row instead.

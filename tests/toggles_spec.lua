@@ -148,6 +148,11 @@ h.test("a fresh process restores ordinary toggles and not temporary modes", func
   })
 end)
 
+h.test("animations start off unless turned on and saved", function()
+  child("animation_default")
+  child("animation_saved_on", { ["ui.animation"] = true })
+end)
+
 h.test("the statusline filename migrates from theme state", function()
   child("migration", nil, { statusline_filename = false, theme = "tokyonight-moon" })
   child("override", { ["ui.statusline_filename"] = true }, { statusline_filename = false, theme = "tokyonight-moon" })

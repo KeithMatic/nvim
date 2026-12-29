@@ -7,6 +7,31 @@
 -- Or remove existing autocmds by their group name (which is prefixed with `lazyvim_` for the defaults)
 -- e.g. vim.api.nvim_del_augroup_by_name("lazyvim_wrap_spell")
 
+-- Insert mode's plugins (completion and its snippets) load while Neovim is
+-- idle after startup, not on the first i, which they held up by ~45 ms.
+vim.defer_fn(function()
+  --- Whether lazy.nvim would load `plugin` on InsertEnter: its own parsed
+  --- events, whatever shape the spec gave them in.
+  local function waits_for_insert(plugin)
+    for _, event in pairs(vim.tbl_get(plugin, "_", "handlers", "event") or {}) do
+      local names = type(event.event) == "table" and event.event or { event.event }
+      if vim.list_contains(names, "InsertEnter") then
+        return true
+      end
+    end
+    return false
+  end
+  local names = {}
+  for name, plugin in pairs(require("lazy.core.config").plugins) do
+    if not plugin._.loaded and waits_for_insert(plugin) then
+      names[#names + 1] = name
+    end
+  end
+  if #names > 0 then
+    require("lazy").load({ plugins = names })
+  end
+end, 100)
+
 require("semicolon").setup()
 require("runner").setup()
 require("autosave").setup()
