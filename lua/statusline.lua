@@ -165,31 +165,20 @@ local python_venv = {
   color = fg_of(select(2, require("mini.icons").get("filetype", "python"))),
 }
 
-local blocks = { "█", "▇", "▆", "▅", "▄", "▃", "▂", "▁" }
-
---- Which of the scrollbar's blocks the cursor's line is in.
-local function block()
-  return math.max(1, math.ceil(vim.fn.line(".") / vim.fn.line("$") * #blocks))
+local function scroll_position()
+  return (vim.fn.line(".") - 1) / math.max(1, vim.fn.line("$") - 1)
 end
 
---- How far through the file the cursor is, as a block that empties towards
---- the end, graded through the theme's function, statement and constant
---- colours (blue, purple, then orange in the Curated themes).
 local scrollbar = {
   function()
-    return blocks[block()]
+    local step = math.floor(scroll_position() * 4 + 0.5)
+    return ("·"):rep(step) .. "●" .. ("·"):rep(4 - step)
   end,
   color = function()
-    local stops = {}
-    for _, group in ipairs({ "Function", "Statement", "Constant" }) do
-      table.insert(stops, Snacks.util.color(group)) -- skipped when the theme has none
+    local start, finish = theme.mode_color("normal"), theme.mode_color("visual")
+    if start and finish then
+      return { fg = theme.blend(finish, start, scroll_position()) }
     end
-    if #stops < 2 then
-      return nil
-    end
-    local along = (block() - 1) / (#blocks - 1) * (#stops - 1) -- 0 to #stops - 1
-    local from = math.min(math.floor(along) + 1, #stops - 1)
-    return { fg = theme.blend(stops[from + 1], stops[from], along - (from - 1)) }
   end,
 }
 

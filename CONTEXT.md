@@ -52,7 +52,7 @@ _Avoid_: capture, probe
 
 **Late plugin**:
 A plugin loaded after the startup theme (lualine and noice at VeryLazy, the notifier on the first
-notification, blink on the first insert), which defines its highlights then and is restyled as it
+notification, blink while Neovim is idle just after startup), which defines its highlights then and is restyled as it
 loads, so a fresh start looks as applying the theme does.
 _Avoid_: lazy plugin, deferred plugin
 
@@ -127,7 +127,7 @@ The single collection of glyphs every part of the editor draws from: kinds, diag
 _Avoid_: Icons file, symbols
 
 **Reference highlights**:
-The marks on other occurrences of the word under the cursor; shown as an underline, never as a background block.
+Underlines on occurrences of the word under the cursor. Off at startup, toggled with `<leader>ux`. Press `gr` to list references.
 _Avoid_: Links, word highlights, LSP references
 
 **Rainbow brackets**:
@@ -196,7 +196,7 @@ _Avoid_: Suggestions (that's completion), hints (those are **Motion hints**), to
 
 **Animations**:
 The editor's motion effects: the **Cursor trail**, smooth scrolling and window resizing, switched
-off and on together and remembered across sessions; left to the GUI in Neovide.
+off and on together and remembered across sessions; off until turned on, and left to the GUI in Neovide.
 _Avoid_: Mini Animate (the plugin, not the concept)
 
 **Cursor trail**:
@@ -206,8 +206,18 @@ _Avoid_: Smoothcursor, smear
 
 ### Editing
 
+**Autosave**:
+Saving unsaved edits automatically when leaving Insert mode, switching files or losing focus. The file type's **Formatter list** runs when the format-on-save preference is on, in the background, so leaving Insert mode never waits.
+
+**Format and save**:
+An explicit request to run the file type's **Formatter list** over the entire file and save it, even when **Autosave** would skip formatting or the file has no new edits.
+
+**Formatter list**:
+The formatters a file type may run, in order, when a file of that type is saved: command-line tools, or one named language server. Nothing outside the list formats that file, by either **Autosave** or **Format and save**, and a file type with no list is saved unformatted.
+_Avoid_: formatter chain, none-ls sources
+
 **Completion menu**:
-blink.cmp's list of suggestions while typing in Insert mode, the menu the **Menu keys** drive.
+The active completion engine's list of suggestions while typing in Insert mode. Blink and nvim-cmp share the **Snippet toggle**.
 _Avoid_: popup, autocomplete box, pum
 
 **Menu keys**:
@@ -234,7 +244,7 @@ A runnable binary or executable example whose entry source file Cargo associates
 _Avoid_: Any Rust file
 
 **Clippy**:
-The Rust linter the **Runner** uses to check the selected **Cargo target** before running it.
+The Rust linter: its warnings show in a Rust file after each save, and the **Runner** uses it to check the selected **Cargo target** before running it. A linter, so never part of a **Formatter list**.
 _Avoid_: Clips
 
 **Package folder**:
@@ -261,7 +271,7 @@ _Avoid_: Hunk mode, review mode
 ### Tools
 
 **Cheat sheet**:
-The existing README-based float opened from the Dashboard or `<leader>sK`.
+The existing README-based float opened from the Dashboard.
 _Avoid_: Bundled references
 
 **Bundled references**:

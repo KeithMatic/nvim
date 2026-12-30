@@ -2,8 +2,8 @@
 
 Replace LazyVim's `markdown-preview.nvim` with **mdkite.nvim** for the **Markdown preview**, and add
 **kitehost.nvim** as the **Live server**. Both are pure Lua (no Node build step) and live in one new
-file, `lua/plugins/preview.lua`, under a new `<leader>v` **Browser group**. The Markdown preview stays
-on LazyVim's `<leader>cp` too. Both plugins load lazily, when you press a key or run a command, and
+file, `lua/plugins/preview.lua`, under a new `<leader>v` **Browser group**. The Markdown preview is on
+`<leader>vm` only. Both plugins load lazily, when you press a key or run a command, and
 neither starts on its own.
 
 ## Terms
@@ -24,18 +24,19 @@ Lua with no Node build, plus Mermaid, KaTeX and scroll sync.
 
 ## Locked decisions
 
-### markdown-preview.nvim is disabled; mdkite takes over `<leader>cp` (Q1 → A)
+### markdown-preview.nvim is disabled; mdkite replaces it (Q1 → A)
 
 The `lang.markdown` extra stays imported (it also brings render-markdown.nvim, marksman and
 markdownlint). Only `iamcco/markdown-preview.nvim` is turned off, with `enabled = false`, and
-`<leader>cp` (Markdown buffers only) runs `:MdKite toggle`.
+`<leader>vm` (Markdown buffers only) runs `:MdKite toggle`. LazyVim's `<leader>cp` goes with
+markdown-preview.nvim.
 
 - Rejected **B, keep both**: two browser previews would compete for the same habit, and the Node
   build would be kept alive for nothing.
 - Rejected **C, drop the markdown extra**: you would lose render-markdown, marksman and lint, and
   have to configure them by hand.
-- To roll back, flip `enabled` on markdown-preview.nvim and remove the mdkite spec. Otherwise two
-  `<leader>cp` mappings would compete in Markdown buffers.
+- To roll back, flip `enabled` on markdown-preview.nvim and remove the mdkite spec. markdown-preview.nvim's
+  `<leader>cp` then returns alongside `<leader>vm`.
 
 ### `<leader>v` is the Browser group (Q2 → B)
 
@@ -57,8 +58,8 @@ the habit-tips group. `<leader>v` is free here and no LazyVim extra claims it.
   8421, and the newest Neovim to start a preview takes it over.
 - **Q6 → A**: the Live server never auto-starts (`auto_start = false`; unset is the default).
   Start it by key or with `:KiteHost start`.
-- **Q7 → A**: the Markdown preview is reachable from both `<leader>vm` and `<leader>cp`, each
-  scoped to Markdown buffers.
+- **Q7 → A, revised**: the Markdown preview was first reachable from both `<leader>vm` and
+  `<leader>cp`. `<leader>cp` is now retired, so `<leader>vm` alone opens it, scoped to Markdown buffers.
 - **Q8 → B**: Live server keys are `<leader>vs` start, `<leader>vx` stop, `<leader>vX` stop all and
   `<leader>vi` status (lowercase stops one, uppercase stops all).
 - **Q9**: all specs go in a new file, `lua/plugins/preview.lua`.
@@ -69,7 +70,6 @@ Resulting keymap:
 | --- | --- | --- |
 | `<leader>v` | which-key group "browser" (globe icon, blue) | all buffers |
 | `<leader>vm` | Toggle Markdown Preview (`:MdKite toggle`) | Markdown buffers |
-| `<leader>cp` | Toggle Markdown Preview (`:MdKite toggle`) | Markdown buffers |
 | `<leader>vs` | `:KiteHost start` (pick path & port) | all buffers |
 | `<leader>vx` | `:KiteHost stop` (pick port) | all buffers |
 | `<leader>vX` | `:KiteHost stop-all` | all buffers |

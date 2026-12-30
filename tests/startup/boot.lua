@@ -581,7 +581,8 @@ local floats = {
   {
     name = "the cheat sheet",
     open = function()
-      h.feed("<leader>sK", "mx")
+      -- k opens it only from the Dashboard, which the sweep has left by now.
+      require("cheat_sheet").open()
     end,
     ready = function()
       return #floats_open() > 0

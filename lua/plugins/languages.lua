@@ -41,6 +41,61 @@ local function sqlfluff_args(verb, filename, extra)
   return vim.list_extend(vim.list_extend(args, extra or {}), { "-" })
 end
 
+--- A file type's Formatter list in conform's terms: `tools` in order, then
+--- (or only) the language server `server`, first when `server_first`.
+---@param tools string[]
+---@param server? string
+---@param server_first? boolean
+local function list(tools, server, server_first)
+  local entry = vim.list_extend({}, tools)
+  if server then
+    entry.name = server
+    entry.lsp_format = #tools == 0 and "prefer" or server_first and "first" or "last"
+  end
+  return entry
+end
+
+-- The Formatter lists: what each file type runs when it's saved, in order,
+-- and nothing else (CONTEXT.md › Formatter list). eslint's fixes come first in
+-- JS/TS, and only where the project has an eslint config (its server attaches
+-- only there). Markdown's markdownlint-cli2 and markdown-toc steps run only when
+-- they have something to do (their conditions come from LazyVim's extras).
+local prettier = list({ "prettier" })
+local prettier_after_eslint = list({ "prettier" }, "eslint", true)
+local markdown = list({ "prettier", "markdownlint-cli2", "markdown-toc" })
+local formatter_lists = {
+  rust = list({}, "rust-analyzer"),
+  c = list({}, "clangd"),
+  cpp = list({}, "clangd"),
+  python = list({}, "ruff"),
+  toml = list({}, "taplo"),
+  go = list({ "goimports", "gofumpt" }),
+  lua = list({ "stylua" }),
+  sh = list({ "shfmt" }),
+  bash = list({ "shfmt" }),
+  fish = list({ "fish_indent" }),
+  sql = list({ "sqlfluff" }),
+  mysql = list({ "sqlfluff" }),
+  plsql = list({ "sqlfluff" }),
+  javascript = prettier_after_eslint,
+  javascriptreact = prettier_after_eslint,
+  typescript = prettier_after_eslint,
+  typescriptreact = prettier_after_eslint,
+  vue = prettier_after_eslint,
+  css = prettier,
+  scss = prettier,
+  less = prettier,
+  html = prettier,
+  json = prettier,
+  jsonc = prettier,
+  yaml = prettier,
+  graphql = prettier,
+  handlebars = prettier,
+  markdown = markdown,
+  ["markdown.mdx"] = markdown,
+  mdx = prettier,
+}
+
 return {
   {
     "neovim/nvim-lspconfig",
@@ -77,17 +132,39 @@ return {
   },
   {
     "stevearc/conform.nvim",
-    opts = {
-      formatters_by_ft = { mdx = { "prettier" } },
-      formatters = {
+    -- A function, so the Formatter lists replace the ones the extras merged in.
+    opts = function(_, opts)
+      -- :w and <leader>cf show a formatter's failure only, like Autosave.
+      local conform = require("conform")
+      conform.format = require("autosave").quiet_format(conform.format)
+      opts.formatters_by_ft = formatter_lists
+      -- A file type with no list is saved as typed: no language server steps in.
+      opts.default_format_opts = vim.tbl_extend("force", opts.default_format_opts or {}, { lsp_format = "never" })
+      opts.formatters = vim.tbl_extend("force", opts.formatters or {}, {
         sqlfluff = {
           require_cwd = false,
           args = function(_, ctx)
             return sqlfluff_args("format", ctx.filename)
           end,
         },
+      })
+    end,
+  },
+  {
+    "neovim/nvim-lspconfig",
+    opts = {
+      setup = {
+        -- eslint's fixes run from the JS/TS Formatter lists; LazyVim's own
+        -- registration would run prettier a second time in their place.
+        eslint = function() end,
       },
     },
+  },
+  {
+    -- Clippy's warnings show after each save: rust-analyzer runs it in place of
+    -- `cargo check`.
+    "mrcjkb/rustaceanvim",
+    opts = { server = { default_settings = { ["rust-analyzer"] = { check = { command = "clippy" } } } } },
   },
   {
     "mfussenegger/nvim-lint",

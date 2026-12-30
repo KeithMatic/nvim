@@ -32,8 +32,8 @@ These follow the glossary in `CONTEXT.md`.
   *Avoid:* bracket pair colourisation, rainbow-delimiters (the plugin, not the concept).
 - **Block guide**: the single dotted line drawn down the block the cursor is in, in a faint shade of that block's
   Rainbow brackets. *Avoid:* indent guides, scope.
-- **Reference highlights**: the marks on other occurrences of the word under the cursor; an underline, never a
-  background block. *Avoid:* links, word highlights, LSP references.
+- **Reference highlights**: underlines on occurrences of the word under the cursor, off at startup and toggled with `<leader>ux`.
+  *Avoid:* links, word highlights, LSP references.
 - **Theme italics**: which Syntax types are drawn in italics, chosen in one picker with two sections: the options the
   current Theme family offers, chosen separately for each family, then the Extra italics. *Avoid:* font style, italic
   toggles.

@@ -10,8 +10,7 @@
 --   3. tints the "where am I" lines: the tint colour faded over that background,
 --   4. colours the Rainbow brackets, and the Block guide with them, from the
 --      theme's yellow, purple and blue,
---   5. makes the reference highlights (other occurrences of the word under
---      the cursor) underlines with no background,
+--   5. keeps references unstyled until requested,
 --   6. saves the theme so the next start restores it (live previews in the
 --      picker and the theme applied at startup aren't saved),
 --   7. clears the background of whatever the themes' native transparency
@@ -128,7 +127,25 @@ M.guide = { "BlockGuide1", "BlockGuide2", "BlockGuide3" }
 local guide_fade = 0.3
 
 -- The reference highlights: other occurrences of the word under the cursor.
-local references = { "LspReferenceText", "LspReferenceRead", "LspReferenceWrite" }
+local references = {
+  "LspReferenceText",
+  "LspReferenceRead",
+  "LspReferenceWrite",
+  "IlluminatedWordText",
+  "IlluminatedWordRead",
+  "IlluminatedWordWrite",
+}
+
+local show_references = false
+
+local function style_references(enabled)
+  show_references = enabled
+  -- An empty definition lets Illuminate's later :highlight default restore the underline.
+  local style = enabled and { underline = true } or { link = "UnstyledReference" }
+  for _, group in ipairs(references) do
+    vim.api.nvim_set_hl(0, group, style)
+  end
+end
 
 local state_file = vim.fn.stdpath("state") .. "/theme.json"
 
@@ -238,7 +255,6 @@ local transparency = {
     "NoicePopup",
     "NoiceSplit",
     "DropBar",
-    "Saga",
     "SnacksDashboard",
     "SnacksInput",
     "SnacksNotifier",
@@ -355,9 +371,34 @@ local function italicise()
   end
 end
 
+local borders = {
+  FloatBorder = "normal",
+  PmenuBorder = "normal",
+  WhichKeyBorder = "normal",
+  SnacksPickerBorder = "normal",
+  SnacksPickerListBorder = "normal",
+  SnacksPickerInputBorder = "visual",
+  SnacksPickerPreviewBorder = "insert",
+  SnacksInputBorder = "visual",
+  NoiceCmdlinePopupBorder = "visual",
+  BlinkCmpMenuBorder = "normal",
+  BlinkCmpDocBorder = "insert",
+  BlinkCmpSignatureHelpBorder = "visual",
+}
+
+local function colour_borders()
+  for group, mode in pairs(borders) do
+    local colour = M.mode_color(mode)
+    if colour then
+      vim.api.nvim_set_hl(0, group, { fg = colour })
+    end
+  end
+end
+
 --- Restyle what plugins define for the new theme: transparency, then italics,
 --- then the Extra italics (lua/theme_italics.lua).
 local function restyle()
+  colour_borders()
   make_transparent()
   italicise()
   require("theme_italics").apply_extras()
@@ -518,22 +559,15 @@ local function apply_rainbow(colors)
   end
 end
 
---- Make every reference group an underline with no background.
-local function underline_references()
-  for _, name in ipairs(references) do
-    local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
-    hl.bg, hl.ctermbg, hl.reverse, hl.underline = nil, nil, nil, true
-    vim.api.nvim_set_hl(0, name, hl)
-  end
-end
-
 --- What sets `attr` of highlight `group` whatever the theme says, by name, or
 --- nil when nothing does. With no `attr`: what sets the whole group.
 ---@param group string
 ---@param attr? string
 ---@return string?
 function M.owner(group, attr)
-  if vim.list_contains(vim.tbl_values(mode_groups), group) then
+  if attr == "fg" and borders[group] then
+    return "the window borders"
+  elseif vim.list_contains(vim.tbl_values(mode_groups), group) then
     return "the Mode colours"
   elseif vim.list_contains(M.rainbow, group) then
     return "the Rainbow brackets"
@@ -541,9 +575,7 @@ function M.owner(group, attr)
     return "the Block guide"
   elseif attr == "bg" and vim.list_contains(tinted, group) then
     return "the Tint"
-  elseif
-    vim.list_contains({ "bg", "ctermbg", "reverse", "underline" }, attr) and vim.list_contains(references, group)
-  then
+  elseif vim.list_contains(references, group) then
     return "the Reference highlights"
   elseif vim.list_contains({ "bg", "ctermbg" }, attr) and should_clear(group) then
     return "Transparency"
@@ -581,7 +613,8 @@ local function on_change(args)
   end
   apply_tint()
   apply_rainbow(palette.rainbow)
-  underline_references()
+  style_references(show_references)
+  colour_borders()
   -- Now, once the theme's own background is read above, so no frame shows it
   -- (the Theme families' options already cleared theirs; added themes' haven't).
   make_transparent()
@@ -612,6 +645,21 @@ end
 --- LazyVim's `colorscheme` option: set up the change hook, then apply the
 --- saved theme, falling back to the default.
 function M.load()
+  -- Pausing Illuminate also disables [[ and ]], so toggle just the styling.
+  -- That needs only the highlight groups, so it's mapped at startup, for the
+  -- Dashboard too. The illuminate extra maps its own pause toggle to <leader>ux
+  -- when Illuminate loads, so it's mapped again after that.
+  local function map_reference_toggle()
+    Snacks.toggle({
+      name = "Reference Highlights",
+      get = function()
+        return show_references
+      end,
+      set = style_references,
+    }):map("<leader>ux")
+  end
+  LazyVim.on_very_lazy(map_reference_toggle)
+  LazyVim.on_load("vim-illuminate", map_reference_toggle)
   local state = read_state()
   -- The filename toggle used to be saved here: move it to the toggle state, so
   -- that :ToggleStateReset can't bring the old value back.

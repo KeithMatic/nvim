@@ -250,17 +250,16 @@ h.test("the filename's icon keeps the file's own colour", function()
   h.eq(fg(group), drawn().colour(glyph .. " tracked.txt"), "filename icon")
 end)
 
-h.test("the scrollbar's eight blocks each have their own colour, down to the last line", function()
+h.test("the scrollbar moves and changes colour from top to bottom", function()
   vim.cmd.enew()
-  vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.fn["repeat"]({ "line" }, 80))
-  local blocks = { "█", "▇", "▆", "▅", "▄", "▃", "▂", "▁" }
-  local seen = {}
-  for i, block in ipairs(blocks) do
-    vim.api.nvim_win_set_cursor(0, { i * 10, 0 }) -- the last line of each eighth
-    local colour = drawn().colour(block)
-    h.eq(nil, seen[colour], ("block %d's colour %s is its own"):format(i, colour))
-    seen[colour] = i
-  end
+  h.eq(true, drawn().colour("●····") ~= nil, "single line")
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c" })
+  local top = drawn().colour("●····")
+  vim.api.nvim_win_set_cursor(0, { 2, 0 })
+  local middle = drawn().colour("··●··")
+  vim.api.nvim_win_set_cursor(0, { 3, 0 })
+  local bottom = drawn().colour("····●")
+  h.eq(true, top ~= middle and middle ~= bottom and top ~= bottom, "three distinct colours")
   vim.cmd.bwipeout({ bang = true })
 end)
 

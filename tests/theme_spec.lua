@@ -13,6 +13,21 @@ local curated = {
 
 local state_file = vim.fn.stdpath("state") .. "/theme.json"
 
+h.test("float borders follow the current theme and stay transparent", function()
+  for _, name in ipairs({ "tokyonight-moon", "catppuccin-mocha", "converge" }) do
+    h.apply_theme(name)
+    for group, mode in pairs({
+      FloatBorder = "normal",
+      SnacksPickerInputBorder = "visual",
+      BlinkCmpDocBorder = "insert",
+    }) do
+      local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
+      h.eq(require("theme").mode_color(mode), ("#%06x"):format(hl.fg), name .. " " .. group)
+      h.eq(nil, hl.bg, group)
+    end
+  end
+end)
+
 --- Open the <leader>uC picker and return it once it has its items.
 local function open_picker()
   vim.api.nvim_feedkeys(vim.g.mapleader .. "uC", "mx", false)

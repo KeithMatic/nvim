@@ -53,15 +53,17 @@ own. The words used below (Tint, Layer, Buffer sticks, ...) are defined in [CONT
   are shared by every theme.
 - **Rainbow brackets** and a **Block guide**: brackets coloured by depth, and one dotted line down the
   block the cursor is in, in a faint shade of that block's bracket colour.
-- **Reference highlights**: other uses of the word under the cursor are underlined, never boxed.
+- **Reference highlights**: press `gr` on a symbol to list its uses. `<leader>ux` toggles underlines for this session.
 - **Statusline**: a mode icon, the Breadcrumbs echoed in comment colour, and a filename you can hide
   (`<leader>uN`).
 - **Breadcrumbs**: the path to the symbol under the cursor at the top of the window, in italics.
 - **Dashboard**: the start screen when Neovim opens with no file.
 - **Cheat sheet**: this README in a float over whatever is open, read-only, from anywhere with
-  `<leader>sK` (or `k` on the Dashboard). `q` closes it.
+  `k` on the Dashboard. Press `/` to filter as you type, `Ctrl-u` to clear the search,
+  `Enter` or `Esc` to browse matches and `q` to close.
 - **Animations**: a cursor trail, smooth scrolling and window resizing, switched together
-  (`<leader>ua`) and left to the GUI in Neovide.
+  (`<leader>ua`) and left to the GUI in Neovide. Off until you turn them on, so nothing waits for
+  them; your choice is remembered.
 - **One icon set** for every kind, diagnostic, gutter sign and file status.
 
 ### Navigation
@@ -91,13 +93,27 @@ own. The words used below (Tint, Layer, Buffer sticks, ...) are defined in [CONT
 - **Tabout**: `<Tab>` moves past the closer under the cursor: a closing bracket (`)`, `]`, `}`,
   `>`), a quote, or one of `;` `:` `,` `.` `=` `-`. It's part of the completion menu's `<Tab>`
   chain.
-- **Menu keys**: `<C-h>`/`<C-j>`/`<C-k>`/`<C-l>` dismiss, move through and accept the completion menu,
+- **Completion engine**: Blink is the default. Start with `NVIM_CMP=nvim-cmp nvim` to use
+  nvim-cmp or `NVIM_CMP=blink.cmp nvim` to select Blink explicitly. LazyVim loads one engine per
+  session. Both share the same saved snippet preference.
+- **Menu keys** (Blink): `<C-h>`/`<C-j>`/`<C-k>`/`<C-l>` dismiss, move through and accept the completion menu,
   and move the cursor when no menu is open. The same keys walk the command-line history and the
   Database drawer.
 - **Snippet toggle** (`<leader>uk`, or `<C-q>` while the completion menu is open): hide or show
-  snippet suggestions, from friendly-snippets and language servers alike. A language server's
+  items marked Snippet by friendly-snippets or language servers in either engine. A language server's
   function calls still fill in their arguments. Remembered across sessions.
-- **Better escape**: `jj` or `jk` leave insert mode and the command line, with no typing delay.
+- **Format and save**: type lowercase `jk` within 300 ms in Insert mode to enter Normal mode,
+  finish any active snippet, format the whole file and write it once. This works even on an unchanged
+  file or with format on save off. Like Autosave, it formats in the background. A file type with no
+  Formatter list, or a formatter that takes over 5 s, is saved as typed without a notice; a formatter
+  that fails shows its error, and your edits are saved. If writing fails, it reports the error and
+  keeps the changes marked unsaved. `JK` stays literal text.
+- **Autosave**: `Esc` leaves Insert mode and uses the usual format-on-save settings. The formatter
+  (Prettier, stylua, …) runs in the background, so `Esc` never waits for it: the file is written as
+  soon as it finishes, and quitting waits for it. Slow, failing or missing formatters are handled as
+  in Format and save, and so does a manual `:w`. If a write fails, Neovim reports the error and keeps
+  the buffer marked as modified.
+  `jk` also cancels a command or search on the command line.
 - **Smart strings**: typing `{` inside a Python string makes it an f-string, and `${` inside a JS/TS
   quoted string makes it a template literal.
 - **Comments**: `<leader>/` toggles a comment; `gc`/`gb` (line and block) work by motion; `<M-/>`
@@ -129,33 +145,58 @@ own. The words used below (Tint, Layer, Buffer sticks, ...) are defined in [CONT
   file's folder, or the package folder for Cargo targets.
 - **Database client** (`<leader>D`): connections, the Database drawer (`<leader>0` jumps to it and
   back), and query results that page, edit and export. Table and column completion in `.sql` files.
-- **Markdown preview** (`<leader>vm`, or `<leader>cp`): the current Markdown file in a browser tab,
+- **Markdown preview** (`<leader>vm`): the current Markdown file in a browser tab,
   updated as you type, with Mermaid and KaTeX.
 - **Live server** (`<leader>vs`): a local server for a file or folder that reloads the browser on save.
 - **Git**: gitsigns, lazygit/GitUI (`<leader>gg`), Snacks git pickers, and GitHub PRs, issues and
   reviews in the editor (`<leader>G`).
 - **AI**: Claude Code in a split (`<leader>ac`), with diffs to accept or deny.
 - **Debugger** (`<leader>d`): nvim-dap with adapters for every language below.
-- **Symbols and rename**: an outline (`<leader>ko`, `<leader>cs`) and a rename preview (`<leader>kr`).
+- **Symbols and rename**: an outline (`<leader>cs`) and rename (`<leader>cr`).
+
+### Responsiveness
+
+Nothing waits that doesn't have to: which-key opens at once on `<leader>`, saving never waits for a
+formatter or for the disk to flush (`'fsync'` is off), completion loads while Neovim is idle after
+startup rather than on the first `i`, and the Animations start off. `tests/responsiveness_spec.lua`
+holds each of these in place.
 
 ### Languages
 
 TypeScript/JavaScript, Python, Go, Rust, C/C++, HTML, CSS, Tailwind, Emmet, JSON, YAML, TOML, Docker
-and Compose, SQL (Postgres, linted and formatted with sqlfluff), Markdown and MDX. Formatting goes
-through Prettier and linting through ESLint where they apply.
+and Compose, SQL (Postgres, linted and formatted with sqlfluff), Markdown and MDX. Rust files show
+Clippy's warnings after each save.
+
+Each file type has one **Formatter list**: what saving it runs, in order, and nothing else. `Esc`
+(Autosave) and `jk` (Format and save) both run it; a file type that isn't listed is saved as typed.
+`:ConformInfo` shows the list for the open file.
+
+| File type | Formatter list |
+| --- | --- |
+| Rust | rust-analyzer |
+| C, C++ | clangd |
+| Python | ruff |
+| TOML | taplo |
+| Go | goimports, then gofumpt |
+| Lua | stylua |
+| Shell (sh, bash), fish | shfmt, fish_indent |
+| SQL (sql, mysql, plsql) | sqlfluff |
+| JavaScript, TypeScript (and JSX/TSX), Vue | eslint's fixes (in projects with an eslint config), then Prettier |
+| CSS, SCSS, Less, HTML, JSON, YAML, GraphQL, Handlebars, MDX | Prettier |
+| Markdown | Prettier, then markdownlint-cli2's fixes and markdown-toc where they apply |
 
 ## Keymaps
 
 `<leader>` is `Space`. Keys marked ★ are added or changed by this config; the rest are
-LazyVim's, its extras' or Neovim's own. `<leader>sK` opens this list inside Neovim, `<leader>?`
-shows the keys for the current buffer, `<leader>sk` searches them all, and which-key pops up after
-any prefix.
+LazyVim's, its extras' or Neovim's own. The Dashboard opens this list, `<leader>?`
+shows the keys for the current buffer, `<leader>sk` searches them all, and which-key pops up at once
+after `<leader>` and `\` (the local leader), and after a short pause for other prefixes such as `g`
+or `d`, so it doesn't flash up on every `gg` or `dw`.
 
 ### Everyday
 
 | Key | Action |
 | --- | --- |
-| `<leader>sK` ★ | Cheat sheet: this README in a float |
 | `<leader><Space>` | Find files (root dir) |
 | `<leader>/` ★ | Toggle a comment on the line (normal) or the selection (visual) |
 | `<leader>,` | Buffers |
@@ -242,7 +283,6 @@ any prefix.
 | `<leader>sh` / `<leader>sM` | Help pages / man pages |
 | `<leader>sk` | Keymaps (search them all) |
 | `<leader>s?` ★ | Search bundled Vim and plugin references |
-| `<leader>sK` ★ | Cheat sheet: this README in a float |
 | `<leader>sC` / `<leader>sc` | Commands / command history |
 | `<leader>s/` | Search history |
 | `<leader>s"` | Registers |
@@ -256,7 +296,7 @@ any prefix.
 | `<leader>st` / `<leader>sT` | Todos / Todo, Fix, Fixme |
 | `<leader>sna` / `snh` / `snl` / `snd` | Noice: all / history / last message / dismiss all |
 
-### Code and LSP: `<leader>c`, `<leader>k`, `g`
+### Code and LSP: `<leader>c`, `g`
 
 | Key | Action |
 | --- | --- |
@@ -267,12 +307,10 @@ any prefix.
 | `<leader>cs` | Symbols outline (Aerial) |
 | `<leader>cS` | LSP references and definitions (Trouble) |
 | `<leader>cm` | Mason |
-| `<leader>cp` ★ | Markdown preview (Markdown files) |
-| `<leader>kr` ★ | Rename with a preview (Lspsaga) |
-| `<leader>ko` ★ | Outline (Lspsaga) |
-| `<leader>kb` ★ | Toggle the Breadcrumbs |
+| `<leader>cr` | Rename with a live preview (inc-rename) |
+| `<leader>uB` ★ | Toggle the Breadcrumbs |
 | `gd` / `gr` / `gI` / `gy` / `gD` | Definition / references / implementation / type definition / declaration |
-| `K` | Hover |
+| `K` / `<leader>cK` ★ | Show documentation for the symbol under the cursor |
 | `gra` / `grn` / `grr` / `gri` / `grt` | Code action / rename / references / implementation / type definition |
 | `gO` | Document symbols |
 | `[d` / `]d`, `[e` / `]e`, `[w` / `]w` | Previous / next diagnostic, error, warning |
@@ -286,7 +324,8 @@ any prefix.
 
 | Key | Action |
 | --- | --- |
-| `jj` / `jk` ★ | Leave insert mode or the command line |
+| `jk` ★ | Enter Normal mode, format and save (insert, lowercase only) |
+| `jk` ★ | Cancel the command line or search |
 | `;` ★ | Smart semicolon (insert, C-like languages) |
 | `<Tab>` ★ | Tab out of a bracket, quote or punctuation (insert) |
 | `<C-h>` / `<C-j>` / `<C-k>` / `<C-l>` ★ | Menu keys: dismiss / next / previous / accept (insert, command line) |
@@ -421,9 +460,10 @@ profiler), which always start off. `:ToggleStateReset` puts them all back to the
 | `<leader>uP` ★ | Motion hints |
 | `<leader>ut` ★ | Habit tips |
 | `<leader>uk` ★ | Snippet suggestions in the completion menu |
+| `<leader>ux` ★ | Toggle reference highlights (off at startup) |
 | `<leader>ua` | Animations |
 | `<leader>uS` | Smooth scroll |
-| `<leader>uz` / `<leader>uZ` | Zen mode / zoom (`<leader>wm` too) |
+| `<leader>uz` / `<leader>wm` | Zen mode / zoom |
 | `<leader>ud` / `<leader>uh` | Diagnostics / inlay hints |
 | `<leader>uf` / `<leader>uF` | Format on save (global / buffer) |
 | `<leader>us` / `<leader>uw` / `<leader>uc` | Spelling / wrap / conceal |

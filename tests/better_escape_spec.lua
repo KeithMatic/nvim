@@ -25,7 +25,7 @@ local function lines()
   return vim.api.nvim_buf_get_lines(0, 0, -1, false)
 end
 
-for _, seq in ipairs({ "jk", "jj" }) do
+for _, seq in ipairs({ "jk" }) do
   h.test(("%s in insert mode returns to normal mode, leaving neither letter"):format(seq), function()
     scratch({ "" })
     h.eq("n", (type_keys("ifoo" .. seq)), "mode after " .. seq)
@@ -47,6 +47,22 @@ for _, seq in ipairs({ "jk", "jj" }) do
   end)
 end
 
+h.test("jj is ordinary text in insert mode and the cmdline", function()
+  scratch({ "" })
+  h.eq("i", (type_keys("ijj")), "mode after ijj")
+  h.eq({ "jj" }, lines(), "buffer")
+  scratch({ "" })
+  h.eq("c", (type_keys(":jj")), "mode after :jj")
+end)
+
+h.test("uppercase and mixed-case pairs remain ordinary text", function()
+  for _, pair in ipairs({ "JK", "Jk", "jK" }) do
+    scratch({ "" })
+    h.eq("i", (type_keys("i" .. pair)))
+    h.eq({ pair }, lines())
+  end
+end)
+
 h.test("ja in insert mode inserts ja", function()
   scratch({ "" })
   h.eq("i", (type_keys("ija")), "mode after ja")
@@ -60,7 +76,7 @@ h.test("a j that times out is kept, and a later k is typed", function()
     "j",
     function()
       since = since or vim.uv.now()
-      return vim.uv.now() - since > 300 -- past the 200 ms window
+      return vim.uv.now() - since > 400 -- past the 300 ms window
     end,
     "k",
     function()
