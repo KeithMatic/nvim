@@ -124,11 +124,11 @@ set_keymaps({
     ["g#"] = { "g#zz", desc = "Search Partial Word Backward" },
 
     -- Yank a motion, then open :s on the line, prefilled with it
-    -- (\C case-sensitive, \< \> whole word); type the replacement and Enter.
-    ["yrw"] = { "yiw:s/\\C\\<<C-R>0\\>/", desc = "Replace Inner Word" },
-    ["yrW"] = { "yiW:s/\\C\\<<C-R>0\\>/", desc = "Replace Inner WORD" },
-    ["yre"] = { "ye:s/\\C\\<<C-R>0\\>/", desc = "Replace to End of Word" },
-    ["yrE"] = { "yE:s/\\C\\<<C-R>0\\>/", desc = "Replace to End of WORD" },
+    -- (matched literally: lua/substitute.lua); type the replacement and Enter.
+    ["yrw"] = { "yiw:s/<C-R>=v:lua.require'substitute'.yanked()<CR>/", desc = "Replace Inner Word" },
+    ["yrW"] = { "yiW:s/<C-R>=v:lua.require'substitute'.yanked()<CR>/", desc = "Replace Inner WORD" },
+    ["yre"] = { "ye:s/<C-R>=v:lua.require'substitute'.yanked()<CR>/", desc = "Replace to End of Word" },
+    ["yrE"] = { "yE:s/<C-R>=v:lua.require'substitute'.yanked()<CR>/", desc = "Replace to End of WORD" },
   },
 
   t = {

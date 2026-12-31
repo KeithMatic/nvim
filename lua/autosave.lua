@@ -1,6 +1,7 @@
 -- Autosave: a file with unsaved changes is saved when you leave Insert mode,
 -- switch to another file, or switch to another app. Only real files on disk:
--- not scratch, help or terminal buffers, nor read-only ones. Saving runs the
+-- not scratch, help or terminal buffers, nor read-only ones, nor git's commit
+-- message and rebase list, where saving means going ahead. Saving runs the
 -- usual write hooks. With format-on-save on, the file type's Formatter list
 -- (lua/plugins/languages.lua) runs first, in the background, and the write
 -- follows it; jk runs the same list whatever the preference.
@@ -146,8 +147,15 @@ local function format_then_write(buf, command)
   end
 end
 
+-- Git goes ahead with whatever these files hold when Neovim quits, so saving
+-- them unasked would stop :q! from cancelling. jk and :w still save them.
+local saved_only_by_hand = { "gitcommit", "gitrebase" }
+
 local function save(buf)
   if not (vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].modified and savable(buf)) then
+    return
+  end
+  if vim.list_contains(saved_only_by_hand, vim.bo[buf].filetype) then
     return
   end
   if pending[buf] then

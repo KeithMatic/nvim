@@ -69,6 +69,25 @@ h.test("visual r replaces every copy of the selection across the file, literally
   h.eq({ "Z x Z", "axb Z" }, vim.api.nvim_buf_get_lines(0, 0, -1, false), "every a.b, not axb")
 end)
 
+for _, case in ipairs({
+  { "yrw", "foobar foo", 7, "foobar NEW", "the whole word, not part of another" },
+  { "yrw", "a (b)", 2, "a NEWb)", "punctuation" },
+  { "yrW", "x a/b", 2, "x NEW", "a path" },
+  { "yrW", "(foo) x", 1, "NEW x", "brackets" },
+  { "yrW", "fooxbar[0] foo.bar[0]", 12, "fooxbar[0] NEW", "pattern characters, literally" },
+  { "yrW", "foobar foo", 7, "foobar NEW", "the whole WORD, not part of another" },
+  { "yre", "foobar x", 3, "fooNEW x", "from inside a word" },
+  { "yre", "xfoo foo", 5, "xfoo NEW", "from a word's start" },
+  { "yrE", "foo/bar x", 4, "foo/NEW x", "from inside a WORD" },
+}) do
+  local keys, line, col, want, what = unpack(case)
+  h.test(("%s replaces %s"):format(keys, what), function()
+    scratch({ line }, { 1, col })
+    h.feed(keys .. "NEW<CR>", "xt")
+    h.eq(want, vim.api.nvim_get_current_line())
+  end)
+end
+
 h.test("d. shrinks the run of spaces under the cursor to one, and leaves anything else alone", function()
   for _, case in ipairs({
     { "a    b", 3, "a b", "a run of spaces" },

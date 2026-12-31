@@ -207,7 +207,7 @@ _Avoid_: Smoothcursor, smear
 ### Editing
 
 **Autosave**:
-Saving unsaved edits automatically when leaving Insert mode, switching files or losing focus. The file type's **Formatter list** runs when the format-on-save preference is on, in the background, so leaving Insert mode never waits.
+Saving unsaved edits automatically when leaving Insert mode, switching files or losing focus. The file type's **Formatter list** runs when the format-on-save preference is on, in the background, so leaving Insert mode never waits. Git's commit message and rebase list are left out, so quitting without saving still cancels them.
 
 **Format and save**:
 An explicit request to run the file type's **Formatter list** over the entire file and save it, even when **Autosave** would skip formatting or the file has no new edits.
@@ -252,7 +252,7 @@ The folder containing the selected **Cargo target**'s package manifest, includin
 _Avoid_: Workspace root (when referring to an individual member)
 
 **Smart semicolon**:
-A `;` typed mid-line lands at the end of the code; typing it again straight away puts it back where the cursor was.
+A `;` typed mid-line lands at the end of the code, before any trailing comment; typing it again straight away puts it back where the cursor was.
 
 **Tabout**:
 Tab moves the cursor past the closer under it: a closing bracket (`)`, `]`, `}`, `>`), a quote, or one of `;` `:` `,` `.` `=` `-`.

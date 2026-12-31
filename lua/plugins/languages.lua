@@ -28,14 +28,32 @@ vim.filetype.add({
 })
 
 -- SQL is Postgres. The sql extra ships no server, and sqlfluff refuses to run
--- without a dialect, which only a project's .sqlfluff used to give it.
+-- without a dialect, which only a project's config used to give it.
 local sql_dialect = "postgres"
 
+-- Every file sqlfluff reads its config from.
+local sqlfluff_configs = { ".sqlfluff", "pyproject.toml", "setup.cfg", "tox.ini", "pep8.ini" }
+
+--- Whether a config file above `filename` names sqlfluff's dialect, which
+--- --dialect would override.
+local function names_dialect(filename)
+  local configs = vim.fs.find(sqlfluff_configs, {
+    path = vim.fs.dirname(filename),
+    upward = true,
+    type = "file",
+    limit = math.huge,
+  })
+  return vim.iter(configs):any(function(path)
+    local text = "\n" .. table.concat(vim.fn.readfile(path), "\n")
+    return text:find("sqlfluff", 1, true) ~= nil and text:find("\n%s*[%w_.]*dialect%s*=") ~= nil
+  end)
+end
+
 --- sqlfluff arguments to `verb` (lint or format) `filename` from stdin: config is
---- found from the file, not Neovim's cwd, and a project's .sqlfluff dialect wins.
+--- found from the file, not Neovim's cwd, and the project's own dialect wins.
 local function sqlfluff_args(verb, filename, extra)
   local args = { verb, "--stdin-filename", filename }
-  if not vim.fs.root(filename, ".sqlfluff") then
+  if not names_dialect(filename) then
     table.insert(args, "--dialect=" .. sql_dialect)
   end
   return vim.list_extend(vim.list_extend(args, extra or {}), { "-" })

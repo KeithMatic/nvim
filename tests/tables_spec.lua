@@ -22,6 +22,17 @@ for _, ext in ipairs({ "csv", "tsv" }) do
   end)
 end
 
+h.test("preview skips blank lines", function()
+  h.open("csv")
+  local source = vim.api.nvim_get_current_buf()
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "a,b", "1,2", "", "3,4", "" })
+  h.feed("\\tv", "mx")
+  h.eq(true, vim.api.nvim_get_current_buf() ~= source, "preview opened")
+  h.eq(true, table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("3") ~= nil, "row after the blank")
+  h.feed("q", "mx")
+  vim.bo.modified = false
+end)
+
 h.test("SQL is opt-in and a GROUP BY runs against the saved file", function()
   h.open("csv")
   local file = vim.api.nvim_buf_get_name(0)

@@ -88,7 +88,8 @@ own. The words used below (Tint, Layer, Buffer sticks, ...) are defined in [CONT
 ### Editing
 
 - **Editing feedback**: undo, redo, yank and paste briefly highlight the affected text using the active theme.
-- **Smart semicolon**: in C-like languages, typing `;` mid-line puts it at the end of the code.
+- **Smart semicolon**: in C-like languages, typing `;` mid-line puts it at the end of the code,
+  before any trailing comment.
   Typing `;` again straight away moves it back to where the cursor was.
 - **Tabout**: `<Tab>` moves past the closer under the cursor: a closing bracket (`)`, `]`, `}`,
   `>`), a quote, or one of `;` `:` `,` `.` `=` `-`. It's part of the completion menu's `<Tab>`
@@ -113,6 +114,7 @@ own. The words used below (Tint, Layer, Buffer sticks, ...) are defined in [CONT
   soon as it finishes, and quitting waits for it. Slow, failing or missing formatters are handled as
   in Format and save, and so does a manual `:w`. If a write fails, Neovim reports the error and keeps
   the buffer marked as modified.
+  Git's commit message and rebase list are never saved for you, so `:q!` still cancels them.
   `jk` also cancels a command or search on the command line.
 - **Smart strings**: typing `{` inside a Python string makes it an f-string, and `${` inside a JS/TS
   quoted string makes it a template literal.
@@ -445,8 +447,8 @@ or `d`, so it doesn't flash up on every `gg` or `dw`.
 
 ### Toggles and look: `<leader>u`
 
-Every toggle is remembered across sessions except the temporary modes (zen, zoom, dimming and the
-profiler), which always start off. `:ToggleStateReset` puts them all back to their defaults.
+Every toggle is remembered across sessions except format on save for one buffer (`<leader>uF`) and
+the temporary modes (zen, zoom, dimming and the profiler), which always start off. `:ToggleStateReset` puts them all back to their defaults.
 
 | Key | Action |
 | --- | --- |

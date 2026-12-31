@@ -65,10 +65,12 @@ function M.has(key)
   return read().toggles[key] ~= nil
 end
 
---- Save a toggle value, preserving values registered by lazy-loaded plugins.
+--- Save a toggle value, preserving values registered by lazy-loaded plugins
+--- and those another Neovim saved since this one last read the file.
 ---@param key string
 ---@param value boolean|string|number
 function M.set(key, value)
+  M.reload()
   read().toggles[key] = value
   write()
 end

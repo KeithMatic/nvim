@@ -80,3 +80,13 @@ h.test(":ToggleStateReset deletes only toggle state", function()
     end
   end)
 end)
+
+h.test("set keeps what another session saved meanwhile", function()
+  with_state(nil, function()
+    state.set("ui.mine", true)
+    vim.fn.writefile({ '{"version":1,"toggles":{"ui.mine":true,"ui.theirs":true}}' }, state_file)
+    state.set("ui.another", false)
+    local saved = vim.json.decode(table.concat(vim.fn.readfile(state_file), "\n"))
+    h.eq({ ["ui.mine"] = true, ["ui.theirs"] = true, ["ui.another"] = false }, saved.toggles)
+  end)
+end)

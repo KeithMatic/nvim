@@ -40,7 +40,7 @@ The existing `<leader>uA` tabline toggle changes only the running Neovim process
 
 All toggles in the current config and current LazyVim installation will be explicitly registered for persistence. This includes:
 
-- formatting, both buffer and global;
+- formatting, global only (a saved buffer choice outranked the global toggle in every file, so it's no longer saved);
 - spelling and wrapping;
 - relative and absolute line numbers;
 - diagnostics;

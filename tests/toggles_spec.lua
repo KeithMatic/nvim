@@ -115,6 +115,37 @@ h.test("with nothing saved for the buffer, <leader>uf still turns formatting off
   end)
 end)
 
+h.test("<leader>uF is for its file only, so <leader>uf still turns formatting off in the others", function()
+  without_saved_toggles(function()
+    vim.g.autoformat = true
+    open_lua()
+    h.feed(vim.g.mapleader .. "uF", "mx")
+    h.eq(false, LazyVim.format.enabled(), "off in this file")
+    h.feed(vim.g.mapleader .. "uF", "mx")
+    h.eq(true, LazyVim.format.enabled(), "on again in this file")
+    open_lua()
+    local visited = vim.api.nvim_get_current_buf()
+    vim.wait(50)
+    open_lua()
+    vim.wait(50)
+    h.feed(vim.g.mapleader .. "uf", "mx")
+    h.eq(false, LazyVim.format.enabled(visited), "formatting in a file opened since")
+    open_lua()
+    vim.wait(50)
+    h.eq(false, LazyVim.format.enabled(), "formatting in a file opened after")
+    vim.g.autoformat = true
+  end)
+end)
+
+h.test("temporary modes save nothing", function()
+  without_saved_toggles(function()
+    h.feed(vim.g.mapleader .. "uD", "mx")
+    h.eq(true, Snacks.dim.enabled, "dimming on")
+    h.feed(vim.g.mapleader .. "uD", "mx")
+    h.eq(false, require("toggle_state").has("mode.dim"), "nothing saved")
+  end)
+end)
+
 h.test("<leader>up saves Mini Pairs once mini.pairs has loaded", function()
   without_saved_toggles(function()
     require("lazy").load({ plugins = { "mini.pairs" } })
@@ -132,7 +163,7 @@ h.test("a fresh process restores ordinary toggles and not temporary modes", func
     ["diagnostics.enabled"] = false,
     ["editor.spell"] = true,
     ["editor.wrap"] = false,
-    ["format.buffer"] = false,
+    ["format.buffer"] = true, -- saved by an older version: ignored
     ["format.global"] = false,
     ["mode.dim"] = true,
     ["mode.profiler"] = true,

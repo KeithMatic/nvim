@@ -178,6 +178,30 @@ h.test("a project's .sqlfluff dialect wins over the Postgres default", function(
   h.eq("select distinct on(a) a from t", format_query(dir))
 end)
 
+for name, lines in pairs({
+  ["pyproject.toml"] = { "[tool.sqlfluff.core]", 'dialect = "ansi"' },
+  ["setup.cfg"] = { "[sqlfluff]", "dialect = ansi" },
+}) do
+  h.test(("a project's %s dialect wins too"):format(name), function()
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+    vim.fn.writefile(lines, dir .. "/" .. name)
+    h.eq("select distinct on(a) a from t", format_query(dir))
+  end)
+end
+
+h.test("a project config that names no sqlfluff dialect keeps the Postgres default", function()
+  for name, lines in pairs({
+    ["pyproject.toml"] = { "[project]", 'name = "app"' },
+    [".sqlfluff"] = { "[sqlfluff]", "exclude_rules = LT05" },
+  }) do
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+    vim.fn.writefile(lines, dir .. "/" .. name)
+    h.eq("select distinct on (a) a from t", format_query(dir), name)
+  end
+end)
+
 h.test("sqlfluff lints a .sql file outside any sqlfluff project", function()
   local path = vim.fn.tempname() .. ".sql"
   vim.fn.writefile({ postgres_query }, path)

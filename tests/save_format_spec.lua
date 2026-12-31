@@ -272,3 +272,21 @@ h.test(":w still shows a formatter's error, and saves the edits", function()
   h.eq(true, notices[1]:find("Formatting failed", 1, true) ~= nil, "names the failure")
   h.eq({ "keep" }, vim.fn.readfile(path), "saved as typed")
 end)
+
+for name, ft in pairs({ COMMIT_EDITMSG = "gitcommit", ["git-rebase-todo"] = "gitrebase" }) do
+  h.test(ft .. ": autosave leaves the file alone, so :q! still cancels; jk saves it", function()
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+    local path = dir .. "/" .. name
+    vim.fn.writefile({ "" }, path)
+    vim.cmd.edit(path)
+    h.eq(ft, vim.bo.filetype)
+    h.feed("iunfinished<Esc>", "xt")
+    vim.api.nvim_exec_autocmds("FocusLost", {})
+    require("autosave").flush()
+    h.eq({ "" }, vim.fn.readfile(path), "not written on <Esc> or losing focus")
+    h.feed("Ajk", "xt")
+    require("autosave").flush()
+    h.eq({ "unfinished" }, vim.fn.readfile(path), "written by jk")
+  end)
+end

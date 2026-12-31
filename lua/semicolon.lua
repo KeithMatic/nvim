@@ -1,6 +1,7 @@
 -- Smart semicolon (VS Code smartsemicolon parity). In C-like filetypes, `;`
 -- typed in insert mode goes to the end of the code on the line (never doubling
--- a trailing one) and the cursor follows it. Typing `;` again straight away
+-- a trailing one), before any comment there, and the cursor follows it. Inside
+-- a comment it's a plain `;`. Typing `;` again straight away
 -- undoes that and inserts a literal `;` where the cursor was, for `for (;;)`
 -- and strings.
 local M = {}
@@ -32,6 +33,43 @@ local function insert_semicolon(buf, row, col)
   vim.api.nvim_win_set_cursor(0, { row, col + 1 })
 end
 
+--- Where the comment covering byte `col` of line `row` starts on that line (0
+--- when it started on a line above), or nil when there's none, or no parser.
+---@param row integer 1-based
+---@param col integer 0-based
+---@return integer?
+local function comment_start(buf, row, col)
+  local parser = vim.treesitter.get_parser(buf, nil, { error = false })
+  if not parser then
+    return
+  end
+  parser:parse({ row - 1, row })
+  local node, start = vim.treesitter.get_node({ bufnr = buf, pos = { row - 1, col } }), nil
+  while node do
+    if node:type():find("comment", 1, true) then
+      local start_row, start_col = node:start()
+      start = start_row < row - 1 and 0 or start_col
+    end
+    node = node:parent()
+  end
+  return start
+end
+
+--- Where the code on `line` ends: its last non-blank before any trailing
+--- comments, which start at the second value (nil when there are none).
+---@return integer code_end, integer? comments
+local function end_of_code(buf, row, line)
+  local code_end, comments = #line:gsub("%s+$", ""), nil
+  while code_end > 0 do
+    local start = comment_start(buf, row, code_end - 1)
+    if not start then
+      break
+    end
+    comments, code_end = start, #line:sub(1, start):gsub("%s+$", "")
+  end
+  return code_end, comments
+end
+
 local function semicolon()
   local buf = vim.api.nvim_get_current_buf()
   local row, col = unpack(vim.api.nvim_win_get_cursor(0))
@@ -46,9 +84,8 @@ local function semicolon()
     return insert_semicolon(buf, row, prev.typed_col)
   end
 
-  -- Trailing whitespace isn't code: the `;` goes after the last non-blank.
-  local code_end = #line:gsub("%s+$", "")
-  if code_end == 0 then
+  local code_end, comments = end_of_code(buf, row, line)
+  if code_end == 0 or (comments and col > comments) then
     return insert_semicolon(buf, row, col)
   end
 

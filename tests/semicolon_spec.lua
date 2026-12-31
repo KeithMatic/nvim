@@ -108,3 +108,28 @@ for _, ft in ipairs({ "python", "lua", "go", "markdown" }) do
     h.eq(5, cursor, "cursor after the ;")
   end)
 end
+
+for _, case in ipairs({
+  { "typescript", "foo() // note", 4, "foo(); // note" },
+  { "typescript", "foo(); // note", 4, "foo(); // note" },
+  { "typescript", "foo() /* a */ // b", 4, "foo(); /* a */ // b" },
+  { "typescript", 'foo("http://x")', 4, 'foo("http://x");' },
+  { "c", "foo() // note", 4, "foo(); // note" },
+  { "rust", "foo() // note", 4, "foo(); // note" },
+}) do
+  local ft, before, col, after = unpack(case)
+  h.test(("%s: ; in `%s` goes before any trailing comment"):format(ft, before), function()
+    local line, cursor = type_in(ft, before, col, ";")
+    h.eq(after, line)
+    h.eq(after:find(";[^;]*$"), cursor, "cursor after the ;")
+  end)
+end
+
+h.test("TS: a double ; before a trailing comment gives one literal ;", function()
+  h.eq("for (;) // note", (type_in("typescript", "for () // note", 5, ";;")))
+end)
+
+h.test("TS: ; typed inside a comment is literal", function()
+  h.eq("foo() // one; two", (type_in("typescript", "foo() // one two", 12, ";")))
+  h.eq("// one; two", (type_in("typescript", "// one two", 6, ";")))
+end)

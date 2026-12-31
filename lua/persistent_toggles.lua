@@ -107,13 +107,8 @@ local function formats()
   local default = vim.g.autoformat == nil or vim.g.autoformat
   vim.g.autoformat = state.get("format.global", default)
   persist("format.global", LazyVim.format.snacks_toggle(), "<leader>uf", { default = default, restore = false })
-
-  -- vim.b.autoformat outranks the global toggle, so it's set only when a
-  -- buffer choice was saved: otherwise <leader>uf would miss visited buffers.
-  restore_per_buffer("format.buffer", { "BufReadPost", "BufNewFile" }, function(buf, enabled)
-    vim.b[buf].autoformat = enabled
-  end)
-  persist("format.buffer", LazyVim.format.snacks_toggle(true), "<leader>uF", { restore = false })
+  -- <leader>uF stays LazyVim's, for its file only and not saved: a saved buffer
+  -- choice would be set on every file, where it outranks <leader>uf.
 end
 
 --- Line numbers: one choice for every file window, shown in no other window.
@@ -267,8 +262,8 @@ local function ordinary()
   persist("completion.snippets", require("snippet_toggle").toggle(), "<leader>uk")
 end
 
--- A fresh process starts these off already, so their saved state is never
--- applied (forcing them off would load the profiler and warn it isn't running).
+-- Never saved: a fresh process starts these off already (forcing them off would
+-- load the profiler and warn it isn't running).
 local function temporary_modes()
   local locations = Snacks.profiler.loc
   local ts_locs = locations.ts_locs
@@ -280,15 +275,11 @@ local function temporary_modes()
     return ts_locs(file)
   end
 
-  local function temporary(key, toggle, mapping)
-    return persist(key, toggle, mapping, { restore = false })
-  end
-
-  temporary("mode.dim", Snacks.toggle.dim(), "<leader>uD")
-  temporary("mode.zoom", Snacks.toggle.zoom(), "<leader>wm")
-  temporary("mode.zen", Snacks.toggle.zen(), "<leader>uz")
-  temporary("mode.profiler", Snacks.toggle.profiler(), "<leader>dpp")
-  temporary("mode.profiler_highlights", Snacks.toggle.profiler_highlights(), "<leader>dph")
+  Snacks.toggle.dim():map("<leader>uD")
+  Snacks.toggle.zoom():map("<leader>wm")
+  Snacks.toggle.zen():map("<leader>uz")
+  Snacks.toggle.profiler():map("<leader>dpp")
+  Snacks.toggle.profiler_highlights():map("<leader>dph")
 end
 
 local function animation()

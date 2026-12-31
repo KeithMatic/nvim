@@ -16,7 +16,7 @@ local function preview()
       [[
 import csv, json, sys
 records = csv.reader(sys.stdin, delimiter=sys.argv[1], strict=True)
-reader = ([cell.replace("\n", "↵") for cell in row] for row in records)
+reader = ([cell.replace("\n", "↵") for cell in row] for row in records if row)
 headers = next(reader, [])
 if not headers or len(set(headers)) != len(headers):
     sys.exit("Expected a header with unique column names")
