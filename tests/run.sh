@@ -26,6 +26,9 @@ fi
 trap 'rm -f "$lock"' EXIT
 
 unset NVIM_APPNAME VIMINIT
+# Git sets these for a hook (pre-push, in a linked worktree): left on, the specs'
+# own `git init` and commits would land in this repo instead of their temp ones.
+unset $(git rev-parse --local-env-vars)
 export XDG_CONFIG_HOME="$sandbox/config"
 export XDG_DATA_HOME="$sandbox/data"
 export XDG_STATE_HOME="$sandbox/state"
