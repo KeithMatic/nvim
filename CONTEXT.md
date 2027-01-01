@@ -110,6 +110,11 @@ The theme's colours for normal, insert, visual, command, delete and copy, shared
 line** (which is hidden in insert), the **Mode-coloured line number** and the statusline's mode icon
 (which shows a **Layer**'s icon and colour instead while one is active in Normal mode).
 
+**Mode cursor**:
+The text cursor, drawn in the current mode's **Mode colour** in every window, with its shape left
+as it is; a **Layer** doesn't change it. Designed, not built yet (docs/mode-cursor-design.md).
+_Avoid_: Cursor line, Cursor trail, Smoothcursor
+
 **Mode-coloured line number**:
 The cursor's line number, drawn in the current mode's **Mode colour**, whether or not the **Cursor
 line** shows; on its own it has no **Tint** behind it.
