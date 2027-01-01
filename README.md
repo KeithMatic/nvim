@@ -46,8 +46,9 @@ own. The words used below (Tint, Layer, Buffer sticks, ...) are defined in [CONT
   glass shows through. Diagnostics, inlay hints and Markdown blocks keep only their colour.
 - **Tint**: the cursor line, the Explorer's line and the selected menu item get one colour faded over
   the theme's background. Change it with `:Tint <#rrggbb> <fade 0-1>`.
-- **Mode colours**: the cursor line, the cursor's line number and the statusline's mode icon follow
-  the current mode. The cursor line hides while you type, leaving only the mode-coloured line number.
+- **Mode colours**: the cursor itself, the cursor line, the cursor's line number and the statusline's
+  mode icon follow the current mode. The cursor line hides while you type, leaving only the
+  mode-coloured line number.
 - **Theme italics** (`<leader>uy`): choose which syntax types are italic. The current theme's own
   options are remembered per theme family; the extra ones (parameters, built-ins, decorators, ...)
   are shared by every theme.

@@ -116,6 +116,7 @@ end)
 
 h.test("it sits in the middle of the editor, borders and all", function()
   local floaterm = state()
+  vim.cmd.redraw() -- a float attached to another gets its final position when drawn
   -- A bordered float's position is its border's top-left corner.
   local left = vim.api.nvim_win_get_position(floaterm.sidewin)[2]
   local right = vim.api.nvim_win_get_position(floaterm.win)[2] + vim.api.nvim_win_get_width(floaterm.win) + 1

@@ -4,7 +4,7 @@ The text cursor takes the current mode's Mode colour, as the line number and the
 icon do: in every Vim mode and every window, with today's shapes. modes.nvim already colours it in
 some modes, so the work is to fill the gaps (Normal, the command line, Terminal, Replace, and windows
 that don't show a file) and to fix a fault that gives the Mix the plugin's stock colours instead of
-the theme's. Nothing here is built yet.
+the theme's.
 
 ## Terms
 
@@ -78,37 +78,31 @@ Found by running this config in the test sandbox and recording what Neovim sends
 - `#245361` for Replace is stock on every theme: `lua/theme.lua` sets no `ModesReplace`.
 - modes.nvim has no colour for the command line or Terminal mode.
 
-Read from the code, not run:
+- The stock colours survive because converge.nvim's stored copies of themes hold modes.nvim's groups,
+  and it puts them back whenever the Mix is applied.
 
-- The stock colours most likely survive because converge.nvim's stored copy of a theme includes
-  modes.nvim's groups and puts them back when the Mix is applied. The groups already hold stock
-  colours when the Mix's `ColorScheme` event fires, which fits. Confirm this before fixing it.
-- modes.nvim ignores windows that don't show a listed file, and removes `a:Cursor` on `WinLeave`.
-  There the cursor should fall back to the terminal's own (WezTerm's tokyonight_moon: `#c8d3f5`).
+## As built
 
-## Building it
-
-- Fix the stale groups first. It's a fault of its own, and it decides whether modes.nvim can be relied
-  on for the modes it does cover. Test that on the Mix every `Modes*Cursor` and `Modes*CursorLineNr`
-  group matches `theme.mode_color()`, after startup and after changing theme twice.
-- Then one place should own the cursor's colour. Since every window is included and modes.nvim skips
-  many, the simplest is a small module that sets it on `ModeChanged`, with modes.nvim's `set_cursor`
-  off, so the two don't compete. It needs the same mode-to-colour choice as `lua/statusline.lua`
-  (`modes` and `operator_colours`): share that rather than copy it.
-- Keep `'guicursor'`'s shapes, and add only the highlight group.
-- `lua/dashboard.lua` saves, replaces and restores `'guicursor'` to hide the cursor. The Mode cursor
-  must not bring it back while the Dashboard is current.
-- On the Mix, `theme.owner()` should report `Cursor` as set by the Mode cursor, so an override of it in
-  `lua/config/themes.lua` gets the usual startup warning.
-- Update the README's Mode colours entry and `CONTEXT.md` in the same change.
+- `lua/theme.lua` clears every `Modes*` group on each theme change, before modes.nvim's own hook, so the
+  plugin defines them again from the theme. It also gives Replace the delete colour, and the `>`, `<`
+  and `=` operators the normal one, in place of stock colours.
+- `lua/config/options.lua` adds `a:ModeCursor` after Neovim's default shapes, and `lua/mode_cursor.lua`
+  recolours that one group on every mode and theme change. It works in every window, and the Dashboard
+  already saves and restores the option. modes.nvim's `set_cursor` is off.
+- A group per mode in `'guicursor'` was tried first and doesn't work: in a real terminal Neovim sent no
+  change on entering Visual, and kept the Replace entry's colour after `d`, `y` or `c`. Headless tests
+  passed all the same.
+- `theme.current_mode()` picks the Mode colour, for the cursor and the statusline's mode icon.
+- While `r` waits for its character the cursor stays in the Normal colour: that isn't a mode change.
+- The underline can stay after an operator is cancelled with `<Esc>`, until a later key. Neovim did this
+  before the Mode cursor too; the colour is right.
+- An override of `Cursor` or a `Modes*` group in the Mix is reported at startup as replaced.
 
 ## Risks
 
 - **Line number colours change on the Mix.** That is intended, but it will be noticeable.
 - **Programs inside a terminal may set their own cursor colour**, and could compete with the Terminal
   mode colour.
-- **Redraws.** This config removed a forced redraw on `<Esc>` to stay responsive; setting a highlight on
-  every mode change must not bring that cost back. `tests/responsiveness_spec.lua` guards it.
 - **Cursor left behind.** Neovim can leave the terminal with the last cursor colour
   (neovim#21018), which `lua/dashboard.lua` already works around. Check the colour after quitting.
 - **Headless tests see groups, not the terminal.** Check the codes really sent in each mode through a

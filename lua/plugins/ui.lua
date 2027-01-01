@@ -220,6 +220,7 @@ return {
     event = "VeryLazy",
     opts = {
       line_opacity = 0.2,
+      set_cursor = false, -- lua/mode_cursor.lua does it, in every window
       set_cursorline = false, -- leave 'cursorline' on everywhere, as LazyVim sets it
     },
     config = function(_, opts)
@@ -245,6 +246,7 @@ return {
         end
       end
       require("line_number").setup()
+      require("mode_cursor").setup()
     end,
   },
   {

@@ -19,6 +19,10 @@ vim.g.minianimate_disable = true
 -- signature help, blink.cmp, which-key, Mason, and Snacks' `border = true`.
 vim.o.winborder = "rounded"
 
+-- The Mode cursor: Neovim's shapes, in the current mode's Mode colour
+-- (lua/mode_cursor.lua).
+vim.opt.guicursor:append("a:ModeCursor")
+
 -- Dropbar highlights bar and menu entries as the mouse moves over them.
 vim.o.mousemoveevent = true
 

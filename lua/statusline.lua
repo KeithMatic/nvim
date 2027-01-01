@@ -14,36 +14,29 @@ local theme = require("theme")
 local toggle_state = require("toggle_state")
 local filename_shown = toggle_state.get("ui.statusline_filename", true)
 
--- By the first letter of mode(): the icon, and its Mode colour. Anything
--- else (normal, hit-enter) has the normal icon in the mode section's colour.
-local visual = { icons.modes.visual, "visual" }
-local terminal = { icons.modes.terminal, "insert" }
-local modes = {
-  i = { icons.modes.insert, "insert" },
+-- The icon by the first letter of mode(). Anything else has the normal icon.
+local visual, terminal = icons.modes.visual, icons.modes.terminal
+local mode_icons = {
+  i = icons.modes.insert,
   v = visual,
   V = visual,
   ["\22"] = visual, -- blockwise
   s = visual,
   S = visual,
   ["\19"] = visual,
-  R = { icons.modes.replace, "delete" },
+  R = icons.modes.replace,
   t = terminal,
   ["!"] = terminal,
-  c = { icons.misc.Vim },
+  c = icons.misc.Vim,
 }
--- The Mode colour while an operator waits for its motion.
-local operator_colours = { y = "copy", d = "delete", c = "delete" }
 
---- The mode icon, and the Mode colour it's drawn in (none: the mode
---- section's own colour), for the current mode.
+--- The mode icon, and the Mode colour it's drawn in (none in normal and
+--- command: the mode section's own colour), for the current mode.
 ---@return string icon, string? mode_colour
 local function mode()
-  local m = vim.fn.mode(1)
-  if vim.startswith(m, "no") then -- waiting for a motion: d, c or y
-    return icons.separators.honeycomb.right, operator_colours[vim.v.operator]
-  end
-  local found = modes[m:sub(1, 1)] or {}
-  return found[1] or icons.separators.honeycomb.right, found[2]
+  local colour = theme.current_mode()
+  return mode_icons[vim.fn.mode():sub(1, 1)] or icons.separators.honeycomb.right,
+    colour ~= "normal" and colour ~= "command" and colour or nil
 end
 
 --- The active Layer (lua/layer.lua), while in Normal mode: it takes over the

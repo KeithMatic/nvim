@@ -106,13 +106,13 @@ and panels keep their own selected line either way.
 _Avoid_: Cursorline (the option), current-line highlight
 
 **Mode colours**:
-The theme's colours for normal, insert, visual, command, delete and copy, shared by the **Cursor
-line** (which is hidden in insert), the **Mode-coloured line number** and the statusline's mode icon
-(which shows a **Layer**'s icon and colour instead while one is active in Normal mode).
+The theme's colours for normal, insert, visual, command, delete and copy, shared by the **Mode
+cursor**, the **Cursor line** (which is hidden in insert), the **Mode-coloured line number** and the
+statusline's mode icon (which shows a **Layer**'s icon and colour instead while one is active in Normal mode).
 
 **Mode cursor**:
 The text cursor, drawn in the current mode's **Mode colour** in every window, with its shape left
-as it is; a **Layer** doesn't change it. Designed, not built yet (docs/mode-cursor-design.md).
+as it is; a **Layer** doesn't change it.
 _Avoid_: Cursor line, Cursor trail, Smoothcursor
 
 **Mode-coloured line number**:

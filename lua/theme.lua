@@ -98,7 +98,8 @@ end
 M.default_tint = { color = "#ffffff", fade = 0.1 }
 
 -- The Mode colours' groups: modes.nvim's, then normal and command, which only
--- the mode-coloured line number uses (lua/line_number.lua).
+-- the mode-coloured line number (lua/line_number.lua) and the Mode cursor
+-- (lua/mode_cursor.lua) use.
 local mode_groups = {
   insert = "ModesInsert",
   visual = "ModesVisual",
@@ -494,7 +495,7 @@ end
 
 --- The current theme's palette (see `palette_of`). On the Mix, the background
 --- and Mode colours are its UI theme's, the Rainbow brackets its syntax theme's.
-local function theme_palette()
+function M.palette()
   local ui, syntax = require("mix").halves(vim.g.colors_name or "")
   local palette = palette_of(ui)
   palette.rainbow = palette_of(syntax).rainbow
@@ -567,7 +568,7 @@ end
 function M.owner(group, attr)
   if attr == "fg" and borders[group] then
     return "the window borders"
-  elseif vim.list_contains(vim.tbl_values(mode_groups), group) then
+  elseif group == "Cursor" or vim.startswith(group, "Modes") then
     return "the Mode colours"
   elseif vim.list_contains(M.rainbow, group) then
     return "the Rainbow brackets"
@@ -602,10 +603,19 @@ local function on_change(args)
   if not named_as_chosen and (not name or vim.startswith(args.match, name .. "-")) then
     vim.g.colors_name = args.match
   end
-  local palette = theme_palette()
+  local palette = M.palette()
   M.background = palette.bg
+  -- converge's copies of themes hold modes.nvim's groups too, in stock colours,
+  -- and modes.nvim never redefines a group that's set: so on the Mix, clear them.
+  for group in pairs(vim.api.nvim_get_hl(0, {})) do
+    if vim.startswith(group, "Modes") then
+      vim.api.nvim_set_hl(0, group, {})
+    end
+  end
   -- modes.nvim's own ColorScheme hook, which runs after this one, reads its
   -- colours from these groups.
+  vim.api.nvim_set_hl(0, "ModesReplace", { bg = palette.delete })
+  vim.api.nvim_set_hl(0, "ModesFormat", { bg = palette.normal }) -- the > < = operators
   for mode, group in pairs(mode_groups) do
     if palette[mode] then
       vim.api.nvim_set_hl(0, group, { bg = palette[mode] })
@@ -735,6 +745,35 @@ end
 function M.mode_color(mode)
   local bg = vim.api.nvim_get_hl(0, { name = mode_groups[mode], link = false }).bg
   return bg and ("#%06x"):format(bg)
+end
+
+local operator_modes = { y = "copy", d = "delete", c = "delete" }
+-- By the first letter of mode().
+local modes = {
+  i = "insert",
+  v = "visual",
+  V = "visual",
+  ["\22"] = "visual", -- blockwise
+  s = "visual",
+  S = "visual",
+  ["\19"] = "visual",
+  R = "delete",
+  t = "insert",
+  ["!"] = "insert",
+  c = "command",
+}
+
+--- The name of the current mode's Mode colour.
+---@return string
+function M.current_mode()
+  local mode = vim.fn.mode(1)
+  local found
+  if vim.startswith(mode, "no") then -- waiting for a motion
+    found = operator_modes[vim.v.operator]
+  else
+    found = modes[mode:sub(1, 1)]
+  end
+  return found or "normal"
 end
 
 --- Run a plugin's `setup` so that it, and the ColorScheme hooks it creates, see
